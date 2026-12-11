@@ -9,8 +9,10 @@ La app publicada tiene tres piezas, todas gratis:
 | Base de datos (PostgreSQL) | Supabase, proyecto `futbol-predictivo-ml` (us-west-1) | solo la usa la API |
 
 Las dos de Render están en el workspace "My Workspace", región Oregon,
-y se vuelven a publicar solas con cada push a la rama
-`claude/project-thread-f36eka`.
+y usan la rama `claude/project-thread-f36eka`. Render está enlazado al
+repositorio por su dirección pública, sin la app de GitHub, así que un
+push no publica solo: después de cambiar el código hay que entrar a cada
+servicio en Render y elegir **Manual Deploy → Deploy latest commit**.
 
 ## Por qué dos servicios en Render
 
@@ -60,8 +62,8 @@ scikit-learn, XGBoost y CatBoost con las que se entrenó `modelos.pkl`
 | `GEMINI_API_KEY` | (todavía no existe) | chat en lenguaje natural y lectura de capturas con Gemini |
 
 Cuando exista la clave de Gemini: Render → `futbol-predictivo-api` →
-Environment → Add variable `GEMINI_API_KEY`. Render vuelve a publicar
-solo. Sin clave, el chat funciona con plantillas y la lectura de
+Environment → Add variable `GEMINI_API_KEY` → "Save, rebuild, and
+deploy". Sin clave, el chat funciona con plantillas y la lectura de
 capturas no está disponible en la nube (EasyOCR no cabe en 512 MB).
 
 ### Variables de la web
@@ -163,8 +165,9 @@ historia; esto solo afecta al cálculo de las variables en la nube.
 3. Subir `futbol.db.gz` y `models/modelos.pkl` a la rama `datos-render`.
 4. Poner sus nuevas huellas SHA-256 en `ARCHIVOS` dentro de
    `scripts/preparar_render.py` (`certutil -hashfile archivo SHA256` en
-   Windows) y hacer push. Render vuelve a construir la API, descarga los
-   archivos nuevos y recarga Supabase.
+   Windows) y hacer push. Después, en Render, Manual Deploy de
+   `futbol-predictivo-api`: descarga los archivos nuevos y recarga
+   Supabase.
 
 Si se reentrena con otras versiones de scikit-learn, XGBoost o CatBoost,
 hay que actualizar también `requirements-render-api.txt`.
