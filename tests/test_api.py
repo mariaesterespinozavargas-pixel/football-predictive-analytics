@@ -113,6 +113,21 @@ def test_busqueda_con_alias_y_sin_tildes(client):
     assert "Atlético Test" in r["equipos"][0]["otros_nombres"]
 
 
+def test_nombres_en_espanol_y_busqueda_en_los_dos_idiomas(tmp_path, monkeypatch):
+    from src import nombres_es
+    monkeypatch.setenv("API_LAZY", "1")
+    monkeypatch.setattr(nombres_es, "_equipos", lambda: {("Tottenham", "England"): "Tottenham Hotspur (prueba)"})
+    analyzer = Analyzer(make_db(tmp_path), models_file=tmp_path / "no_existe.pkl", today=TODAY)
+    comps = {c["codigo"]: c for c in analyzer.list_competitions()}
+    assert comps["UCL"]["nombre"] == "Liga de Campeones de la UEFA"
+    assert comps["UCL"]["nombre_en"] == "UEFA Champions League"
+    assert comps["E0"]["pais"] == "Inglaterra" and comps["E0"]["pais_en"] == "England"
+    for texto in ("hotspur prueba", "tottenham"):  # en español y en el nombre original
+        r = analyzer.list_teams("E0", texto)["equipos"]
+        assert r[0]["id"] == 6
+        assert r[0]["nombre"] == "Tottenham Hotspur (prueba)" and r[0]["nombre_en"] == "Tottenham"
+
+
 def test_competicion_inexistente(client):
     r = client.get("/equipos", params={"competicion": "XX"})
     assert r.status_code == 404
@@ -203,6 +218,8 @@ def test_analisis_real_de_punta_a_punta(monkeypatch):
     r = analyzer.analyze(req)
     p = r["probabilidades"]
     assert abs(p["local"] + p["empate"] + p["visitante"] - 1) < 1e-3
+    assert sum(r["porcentajes"].values()) == 100
+    assert r["confianza"]["nivel"] in ("alta", "media", "baja")
     assert r["modelo"] == "ensamble_sin_cuotas"
     assert len(r["mapa_marcadores"]) == 6 and len(r["factores"]) >= 10
     low, high = r["rango_90"]["local"]

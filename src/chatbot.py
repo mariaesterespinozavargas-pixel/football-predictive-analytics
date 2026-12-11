@@ -185,7 +185,7 @@ class Chatbot:
         for tid, nombres in self.a._search_index.items():
             for n in nombres:
                 indice.setdefault(n, set()).add(int(tid))
-        nombre_a_id = {v: k for k, v in self.a.team_names.items()}
+        nombre_a_id = {v: k for k, v in getattr(self.a, "team_names_en", self.a.team_names).items()}
         for apodo, equipo in APODOS.items():
             if equipo in nombre_a_id:
                 indice[normalize(apodo)] = {int(nombre_a_id[equipo])}  # el apodo manda
@@ -248,6 +248,10 @@ class Chatbot:
                     for j in range(i, i + largo):
                         usados[j] = True
         return [tid for _, tid in sorted(hallados)]
+
+    def _nombre_liga(self, codigo: str) -> str:
+        from src import nombres_es
+        return nombres_es.competicion(codigo, self.a._competition(codigo)["name"])
 
     def _nombre(self, tid: int) -> str:
         return self.a.team_names.get(tid, str(tid))
@@ -319,7 +323,7 @@ class Chatbot:
         filas = stats._team_rows(m, tid)
         if cond in ("local", "visitante"):
             filas = filas[filas["venue"] == ("L" if cond == "local" else "V")]
-        nombre_liga = self.a._competition(liga)["name"]
+        nombre_liga = self._nombre_liga(liga)
         base = {"equipo": self._nombre(tid), "liga": nombre_liga, "temporada": temporada, "condicion": cond}
         if filas.empty:
             return base | {"sin_datos": f"Todavía no hay partidos de {self._nombre(tid)} en {nombre_liga} "
@@ -382,7 +386,7 @@ class Chatbot:
         temporada = self.a.current_season(liga)
         m = self.a.matches
         m = m[played_mask(m) & (m["competition_code"] == liga) & (m["season"] == temporada)]
-        nombre_liga = self.a._competition(liga)["name"]
+        nombre_liga = self._nombre_liga(liga)
         if m.empty:
             return {"equipo": self._nombre(tid), "liga": nombre_liga, "temporada": temporada,
                     "sin_datos": f"Todavía no hay partidos de {nombre_liga} {temporada}."}

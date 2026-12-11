@@ -1,9 +1,12 @@
 {
-  "over25_brier": 0.24240687362428423,
+  "aligned_over25_brier": 0.24255342145198644,
+  "aligned_btts_brier": 0.24564262858948477,
+  "aligned_exact_score_hit": 0.12707273025775734,
+  "over25_brier": 0.24251773764641782,
   "over25_brier_base": 0.249487432184139,
-  "over25_accuracy": 0.5707765555737974,
-  "btts_brier": 0.2456875522089638,
+  "over25_accuracy": 0.5699228369725825,
+  "btts_brier": 0.24570093030336687,
   "btts_brier_base": 0.2482016607906555,
-  "exact_score_hit": 0.1262518469873584,
-  "exp_total_mae": 1.3066761212112068
+  "exact_score_hit": 0.12628468231817436,
+  "exp_total_mae": 1.3068590860200624
 }

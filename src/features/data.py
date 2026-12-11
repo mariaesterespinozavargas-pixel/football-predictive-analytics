@@ -74,9 +74,42 @@ def prepare_matches(df: pd.DataFrame) -> pd.DataFrame:
     df["date"] = pd.to_datetime(df["date"]).dt.as_unit("us")
     df["neutral"] = df["neutral"].fillna(0).astype(int)
     df["status"] = df["status"].fillna("played")
+    df = clean_stats(df)
     if not _is_sorted(df):
         df = df.sort_values(["date", "match_id"])
     return df.reset_index(drop=True)
+
+
+def clean_stats(df: pd.DataFrame) -> pd.DataFrame:
+    """Borra (deja vacías) las estadísticas que no pueden ser ciertas.
+
+    Salen de la auditoría (scripts/auditar_datos.py). Un 0 que en realidad
+    es "no hay dato" es peor que un vacío: el modelo cree que el equipo no
+    tiró ni una vez. Se tocan muy pocos partidos (unos 120 de 232.000):
+    - más tiros a puerta que tiros: tiros y tiros a puerta vacíos;
+    - hubo goles pero los dos equipos tienen 0 tiros a puerta: tiros a puerta vacíos;
+    - córners y faltas en 0 para los dos equipos a la vez: córners y faltas vacíos;
+    - cuotas de cierre cuyo margen (suma de 1/cuota) está fuera de 0,98-1,30:
+      cuotas de cierre vacías (son errores de carga, no cuotas reales).
+    """
+    def blank(mask, cols):
+        # Con copy-on-write (pandas 3) solo se copian las columnas que cambian
+        if mask.any():
+            df.loc[mask, cols] = np.nan
+
+    num = lambda c: pd.to_numeric(df[c], errors="coerce")  # noqa: E731
+    bad_sot = (num("home_shots_target") > num("home_shots")) | (num("away_shots_target") > num("away_shots"))
+    blank(bad_sot, ["home_shots", "away_shots", "home_shots_target", "away_shots_target"])
+    goals = num("home_goals").fillna(0) + num("away_goals").fillna(0)
+    zero_sot = (num("home_shots_target") == 0) & (num("away_shots_target") == 0) & (goals > 0)
+    blank(zero_sot, ["home_shots_target", "away_shots_target"])
+    zero_cf = ((num("home_corners") == 0) & (num("away_corners") == 0)
+               & (num("home_fouls") == 0) & (num("away_fouls") == 0))
+    blank(zero_cf, ["home_corners", "away_corners", "home_fouls", "away_fouls"])
+    close = ["odds_close_home", "odds_close_draw", "odds_close_away"]
+    margin = sum(1 / pd.to_numeric(df[c], errors="coerce") for c in close)
+    blank(margin.notna() & ((margin < 0.98) | (margin > 1.30)), close)
+    return df
 
 
 def _is_sorted(df: pd.DataFrame) -> bool:

@@ -43,8 +43,9 @@ def barra_tres(valores: dict, nombres: tuple[str, str], textos: dict | None = No
     return fig
 
 
-def rangos(prob: dict, rango: dict, nombres: tuple[str, str]) -> go.Figure:
-    """Punto = probabilidad del modelo; segmento = intervalo del 90 %."""
+def rangos(prob: dict, rango: dict, nombres: tuple[str, str], textos: dict | None = None) -> go.Figure:
+    """Punto = probabilidad del modelo; segmento = intervalo del 90 %.
+    textos: etiquetas ya redondeadas (para que coincidan con las tarjetas)."""
     local, visitante = nombres
     filas = [("visitante", f"Gana {visitante}", T.VISITANTE), ("empate", "Empate", T.EMPATE),
              ("local", f"Gana {local}", T.LOCAL)]
@@ -56,7 +57,7 @@ def rangos(prob: dict, rango: dict, nombres: tuple[str, str]) -> go.Figure:
         fig.add_scatter(
             x=[prob[clave]], y=[nombre], mode="markers+text",
             marker=dict(color=color, size=13, line=dict(color=T.FONDO, width=2)),
-            text=[pct(prob[clave])], textposition="top center", textfont=dict(color=T.TEXTO, size=12),
+            text=[(textos or {}).get(clave, pct(prob[clave]))], textposition="top center", textfont=dict(color=T.TEXTO, size=12),
             hovertemplate=f"{nombre}<br>Modelo: {pct(prob[clave], 1)}<br>"
                           f"Rango del 90 %: {pct(lo)} a {pct(hi)}<extra></extra>",
         )

@@ -244,3 +244,24 @@ def test_prepare_matches_same_date_unit_and_order():
     out = prepare_matches(pd.DataFrame(rows))
     assert str(out["date"].dtype) == "datetime64[us]"
     assert list(out["match_id"]) == [1, 2]
+
+
+def test_clean_stats_blanks_impossible_values():
+    from src.features.data import clean_stats
+    df = pd.DataFrame({
+        "home_goals": [1, 2, 0], "away_goals": [0, 1, 0],
+        "home_shots": [5, 10, 8], "away_shots": [7, 9, 6],
+        "home_shots_target": [6, 0, 3], "away_shots_target": [2, 0, 2],
+        "home_corners": [4, 0, 5], "away_corners": [3, 0, 2],
+        "home_fouls": [10, 0, 12], "away_fouls": [11, 0, 9],
+        "odds_close_home": [2.0, 1.5, 2.0], "odds_close_draw": [3.4, 4.0, 3.3],
+        "odds_close_away": [3.8, 6.0, 9.0],
+    })
+    out = clean_stats(df.copy())
+    assert out.loc[0, ["home_shots", "home_shots_target"]].isna().all()  # más a puerta que tiros
+    assert out.loc[1, ["home_shots_target", "away_shots_target"]].isna().all()  # goles sin tiros a puerta
+    assert out.loc[1, ["home_corners", "away_fouls"]].isna().all()  # todo en cero
+    assert out.loc[1, "home_shots"] == 10  # lo demás queda
+    # margen 0,91: no son cuotas reales; margen 1,06: sí
+    assert out.loc[2, ["odds_close_home", "odds_close_draw", "odds_close_away"]].isna().all()
+    assert out.loc[0, "odds_close_home"] == 2.0

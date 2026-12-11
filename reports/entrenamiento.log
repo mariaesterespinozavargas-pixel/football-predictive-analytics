@@ -1,71 +1,79 @@
 232,336 partidos · variables: solo_estadisticas=178, sin_cuotas=185, con_cuotas=190
 
 == Prueba 2024/25: entrenamiento 181,254 · validación 12,841 · prueba 12,783
-  goles: rho=-0.054 (30 s)
-  solo_estadisticas  logreg   log-loss 1.0159 árboles=None (15 s)
-  solo_estadisticas  xgb      log-loss 1.0145 árboles=747 (52 s)
-  solo_estadisticas  catboost log-loss 1.0147 árboles=536 (84 s)
-  solo_estadisticas  ENSAMBLE log-loss 1.0122 pesos={'logreg': 0.21, 'xgb': 0.07, 'catboost': 0.0, 'goles': 0.71, 'dixon_coles': 0.0} calibración=none
+  goles: rho=-0.054 (48 s)
+  solo_estadisticas  logreg   log-loss 1.0159 árboles=None (14 s)
+  solo_estadisticas  xgb      log-loss 1.0146 árboles=1066 (80 s)
+  solo_estadisticas  catboost log-loss 1.0148 árboles=404 (67 s)
+  solo_estadisticas  ENSAMBLE log-loss 1.0120 pesos={'logreg': 0.3, 'xgb': 0.0, 'catboost': 0.0, 'goles': 0.7, 'dixon_coles': 0.0} calibración=none
   sin_cuotas         logreg   log-loss 1.0129 árboles=None (14 s)
-  sin_cuotas         xgb      log-loss 1.0116 árboles=996 (71 s)
-  sin_cuotas         catboost log-loss 1.0115 árboles=737 (116 s)
-  sin_cuotas         ENSAMBLE log-loss 1.0113 pesos={'logreg': 0.48, 'xgb': 0.36, 'catboost': 0.06, 'goles': 0.1, 'dixon_coles': 0.0} calibración=none
-  con_cuotas         logreg   log-loss 1.0028 árboles=None (14 s)
-  con_cuotas         xgb      log-loss 1.0013 árboles=426 (38 s)
-  con_cuotas         catboost log-loss 1.0020 árboles=270 (48 s)
-  con_cuotas         ENSAMBLE log-loss 1.0013 pesos={'logreg': 0.47, 'xgb': 0.53, 'catboost': 0.0, 'goles': 0.0, 'dixon_coles': 0.0} calibración=none
+  sin_cuotas         xgb      log-loss 1.0117 árboles=731 (53 s)
+  sin_cuotas         catboost log-loss 1.0117 árboles=737 (116 s)
+  sin_cuotas         ENSAMBLE log-loss 1.0112 pesos={'logreg': 0.49, 'xgb': 0.15, 'catboost': 0.33, 'goles': 0.03, 'dixon_coles': 0.0} calibración=none
+  con_cuotas         logreg   log-loss 1.0029 árboles=None (14 s)
+  con_cuotas         xgb      log-loss 1.0013 árboles=489 (41 s)
+  con_cuotas         catboost log-loss 1.0018 árboles=353 (61 s)
+  con_cuotas         ENSAMBLE log-loss 1.0013 pesos={'logreg': 0.45, 'xgb': 0.55, 'catboost': 0.0, 'goles': 0.0, 'dixon_coles': 0.0} calibración=none
+  marcadores: log-loss 2.8805 → 2.8795 ajustando al 1X2 del ensamble
   córners: alpha=0.080/0.082 MAE total 2.69 vs 2.76 (3 s)
 
 == Prueba 2025/26: entrenamiento 194,095 · validación 12,783 · prueba 12,281
-  goles: rho=-0.033 (21 s)
-  solo_estadisticas  logreg   log-loss 1.0166 árboles=None (16 s)
-  solo_estadisticas  xgb      log-loss 1.0166 árboles=677 (52 s)
-  solo_estadisticas  catboost log-loss 1.0164 árboles=556 (92 s)
-  solo_estadisticas  ENSAMBLE log-loss 1.0144 pesos={'logreg': 0.19, 'xgb': 0.02, 'catboost': 0.08, 'goles': 0.71, 'dixon_coles': 0.0} calibración=none
-  sin_cuotas         logreg   log-loss 1.0143 árboles=None (16 s)
-  sin_cuotas         xgb      log-loss 1.0143 árboles=827 (66 s)
-  sin_cuotas         catboost log-loss 1.0142 árboles=359 (67 s)
-  sin_cuotas         ENSAMBLE log-loss 1.0135 pesos={'logreg': 0.28, 'xgb': 0.06, 'catboost': 0.66, 'goles': 0.0, 'dixon_coles': 0.0} calibración=none
-  con_cuotas         logreg   log-loss 1.0053 árboles=None (15 s)
-  con_cuotas         xgb      log-loss 1.0046 árboles=520 (46 s)
-  con_cuotas         catboost log-loss 1.0047 árboles=527 (96 s)
-  con_cuotas         ENSAMBLE log-loss 1.0043 pesos={'logreg': 0.35, 'xgb': 0.0, 'catboost': 0.65, 'goles': 0.0, 'dixon_coles': 0.0} calibración=none
+  goles: rho=-0.033 (25 s)
+  solo_estadisticas  logreg   log-loss 1.0165 árboles=None (15 s)
+  solo_estadisticas  xgb      log-loss 1.0167 árboles=814 (62 s)
+  solo_estadisticas  catboost log-loss 1.0165 árboles=420 (75 s)
+  solo_estadisticas  ENSAMBLE log-loss 1.0141 pesos={'logreg': 0.17, 'xgb': 0.0, 'catboost': 0.07, 'goles': 0.76, 'dixon_coles': 0.0} calibración=none
+  sin_cuotas         logreg   log-loss 1.0142 árboles=None (17 s)
+  sin_cuotas         xgb      log-loss 1.0141 árboles=791 (67 s)
+  sin_cuotas         catboost log-loss 1.0135 árboles=883 (153 s)
+  sin_cuotas         ENSAMBLE log-loss 1.0129 pesos={'logreg': 0.26, 'xgb': 0.0, 'catboost': 0.6, 'goles': 0.14, 'dixon_coles': 0.0} calibración=none
+  con_cuotas         logreg   log-loss 1.0056 árboles=None (17 s)
+  con_cuotas         xgb      log-loss 1.0049 árboles=717 (65 s)
+  con_cuotas         catboost log-loss 1.0049 árboles=464 (89 s)
+  con_cuotas         ENSAMBLE log-loss 1.0046 pesos={'logreg': 0.26, 'xgb': 0.74, 'catboost': 0.0, 'goles': 0.0, 'dixon_coles': 0.0} calibración=none
+  marcadores: log-loss 2.8990 → 2.8973 ajustando al 1X2 del ensamble
   córners: alpha=0.084/0.090 MAE total 2.69 vs 2.75 (4 s)
 
 == Prueba 2026/27: entrenamiento 206,878 · validación 12,281 · prueba 5,391
-  goles: rho=-0.051 (41 s)
-  solo_estadisticas  logreg   log-loss 1.0126 árboles=None (17 s)
-  solo_estadisticas  xgb      log-loss 1.0085 árboles=768 (62 s)
-  solo_estadisticas  catboost log-loss 1.0092 árboles=336 (66 s)
-  solo_estadisticas  ENSAMBLE log-loss 1.0059 pesos={'logreg': 0.27, 'xgb': 0.0, 'catboost': 0.0, 'goles': 0.73, 'dixon_coles': 0.0} calibración=none
-  sin_cuotas         logreg   log-loss 1.0076 árboles=None (16 s)
-  sin_cuotas         xgb      log-loss 1.0047 árboles=779 (69 s)
-  sin_cuotas         catboost log-loss 1.0035 árboles=618 (114 s)
-  sin_cuotas         ENSAMBLE log-loss 1.0042 pesos={'logreg': 0.38, 'xgb': 0.0, 'catboost': 0.3, 'goles': 0.33, 'dixon_coles': 0.0} calibración=none
-  con_cuotas         logreg   log-loss 0.9942 árboles=None (17 s)
-  con_cuotas         xgb      log-loss 0.9926 árboles=411 (44 s)
-  con_cuotas         catboost log-loss 0.9934 árboles=366 (74 s)
-  con_cuotas         ENSAMBLE log-loss 0.9926 pesos={'logreg': 0.3, 'xgb': 0.23, 'catboost': 0.47, 'goles': 0.0, 'dixon_coles': 0.0} calibración=temperature
-  córners: alpha=0.080/0.095 MAE total 2.73 vs 2.78 (6 s)
+  goles: rho=-0.051 (33 s)
+  solo_estadisticas  logreg   log-loss 1.0126 árboles=None (16 s)
+  solo_estadisticas  xgb      log-loss 1.0085 árboles=628 (59 s)
+  solo_estadisticas  catboost log-loss 1.0086 árboles=721 (131 s)
+  solo_estadisticas  ENSAMBLE log-loss 1.0061 pesos={'logreg': 0.25, 'xgb': 0.0, 'catboost': 0.02, 'goles': 0.74, 'dixon_coles': 0.0} calibración=none
+  sin_cuotas         logreg   log-loss 1.0077 árboles=None (17 s)
+  sin_cuotas         xgb      log-loss 1.0046 árboles=793 (75 s)
+  sin_cuotas         catboost log-loss 1.0038 árboles=626 (118 s)
+  sin_cuotas         ENSAMBLE log-loss 1.0043 pesos={'logreg': 0.36, 'xgb': 0.0, 'catboost': 0.4, 'goles': 0.25, 'dixon_coles': 0.0} calibración=none
+  con_cuotas         logreg   log-loss 0.9943 árboles=None (15 s)
+  con_cuotas         xgb      log-loss 0.9925 árboles=436 (46 s)
+  con_cuotas         catboost log-loss 0.9935 árboles=270 (58 s)
+  con_cuotas         ENSAMBLE log-loss 0.9930 pesos={'logreg': 0.23, 'xgb': 0.0, 'catboost': 0.77, 'goles': 0.0, 'dixon_coles': 0.0} calibración=none
+  marcadores: log-loss 2.9938 → 2.9923 ajustando al 1X2 del ensamble
+  córners: alpha=0.080/0.095 MAE total 2.73 vs 2.78 (7 s)
 
 Resumen (prueba 2024/25 a 2026/27, partidos con cuotas):
-                    modelo   partidos     n  log_loss    brier      rps  accuracy
-            mercado_cierre con_cuotas 29888  1.000319 0.597934 0.203814  0.507562
-       ensamble_con_cuotas con_cuotas 29888  1.001714 0.598985 0.204222  0.506123
-            xgb_con_cuotas con_cuotas 29888  1.001910 0.599141 0.204303  0.505286
-       catboost_con_cuotas con_cuotas 29888  1.002471 0.599394 0.204431  0.505788
-          mercado_apertura con_cuotas 29888  1.002472 0.599401 0.204500  0.505353
-         logreg_con_cuotas con_cuotas 29888  1.002609 0.599531 0.204374  0.504751
-       ensamble_sin_cuotas con_cuotas 29888  1.011605 0.605592 0.207345  0.499565
-       catboost_sin_cuotas con_cuotas 29888  1.012048 0.605853 0.207458  0.500368
-            xgb_sin_cuotas con_cuotas 29888  1.012320 0.606056 0.207529  0.499833
-         logreg_sin_cuotas con_cuotas 29888  1.012833 0.606271 0.207553  0.498963
-ensamble_solo_estadisticas con_cuotas 29888  1.012945 0.606523 0.207777  0.497993
-                     goles con_cuotas 29888  1.013114 0.606603 0.207805  0.498561
-     xgb_solo_estadisticas con_cuotas 29888  1.015562 0.608341 0.208638  0.494111
-catboost_solo_estadisticas con_cuotas 29888  1.015606 0.608312 0.208652  0.495617
-  logreg_solo_estadisticas con_cuotas 29888  1.016605 0.608867 0.208761  0.495383
-               dixon_coles con_cuotas 29464  1.023428 0.613599 0.211196  0.488427
-    frecuencias_historicas con_cuotas 29888  1.072836 0.648905 0.228189  0.440009
+                                 modelo   partidos     n  log_loss    brier      rps  accuracy  ece_clases  ece_favorito
+                         mercado_cierre con_cuotas 29870  1.000207 0.597871 0.203806  0.507633    0.003323      0.011754
+       ensamble_con_cuotas_sin_calibrar con_cuotas 29870  1.001760 0.599025 0.204245  0.505490    0.001864      0.003426
+                    ensamble_con_cuotas con_cuotas 29870  1.001760 0.599025 0.204245  0.505490    0.001864      0.003426
+                         xgb_con_cuotas con_cuotas 29870  1.001920 0.599125 0.204298  0.504888    0.002094      0.005822
+                    catboost_con_cuotas con_cuotas 29870  1.002297 0.599283 0.204404  0.505457    0.002199      0.006113
+                       mercado_apertura con_cuotas 29870  1.002362 0.599338 0.204491  0.505424    0.003421      0.011224
+                      logreg_con_cuotas con_cuotas 29870  1.002547 0.599493 0.204375  0.504787    0.002547      0.005543
+       ensamble_sin_cuotas_sin_calibrar con_cuotas 29870  1.011299 0.605388 0.207253  0.500167    0.001394      0.005622
+                    ensamble_sin_cuotas con_cuotas 29870  1.011299 0.605388 0.207253  0.500167    0.001394      0.005622
+                    catboost_sin_cuotas con_cuotas 29870  1.011882 0.605742 0.207410  0.499799    0.001595      0.004434
+                         xgb_sin_cuotas con_cuotas 29870  1.012145 0.605956 0.207518  0.500435    0.001687      0.005948
+ensamble_solo_estadisticas_sin_calibrar con_cuotas 29870  1.012681 0.606360 0.207713  0.498393    0.002465      0.006125
+             ensamble_solo_estadisticas con_cuotas 29870  1.012681 0.606360 0.207713  0.498393    0.002465      0.006125
+                      logreg_sin_cuotas con_cuotas 29870  1.012719 0.606196 0.207534  0.499531    0.002125      0.004152
+                                  goles con_cuotas 29870  1.012797 0.606417 0.207732  0.498627    0.002774      0.005493
+                  xgb_solo_estadisticas con_cuotas 29870  1.015512 0.608310 0.208611  0.494510    0.001978      0.005892
+             catboost_solo_estadisticas con_cuotas 29870  1.015521 0.608260 0.208643  0.494643    0.001738      0.004095
+               logreg_solo_estadisticas con_cuotas 29870  1.016511 0.608806 0.208753  0.495715    0.001969      0.003707
+                            dixon_coles con_cuotas 29446  1.023321 0.613528 0.211182  0.488555    0.002101      0.003924
+                 frecuencias_historicas con_cuotas 29870  1.072801 0.648881 0.228196  0.440074    0.001709      0.004148
 
-Goles: {"over25_brier": 0.2424, "over25_brier_base": 0.2495, "over25_accuracy": 0.5708, "btts_brier": 0.2457, "btts_brier_base": 0.2482, "exact_score_hit": 0.1263, "exp_total_mae": 1.3067}
+Confianza (favorito del ensamble): 0%-45%: acierto 40.5% en 12,713; 45%-60%: acierto 51.6% en 12,373; 60%-100%: acierto 69.3% en 5,369
+
+Goles: {"aligned_over25_brier": 0.2426, "aligned_btts_brier": 0.2456, "aligned_exact_score_hit": 0.1271, "over25_brier": 0.2425, "over25_brier_base": 0.2495, "over25_accuracy": 0.5699, "btts_brier": 0.2457, "btts_brier_base": 0.2482, "exact_score_hit": 0.1263, "exp_total_mae": 1.3069}

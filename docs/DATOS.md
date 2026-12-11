@@ -48,10 +48,46 @@ se descargan 22 temporadas por defecto.
   el análisis de Champions se apoya en las ligas nacionales y el Elo
   hasta que la fuente se actualice o se agregue otra.
 - Champions falta en openfootball antes de 2011/12, y Europa League antes de 2020/21 y en 2025/26.
-- Champions 2019/20 está incompleta en la fuente (faltan los partidos de
-  agosto de 2020 en Lisboa).
+- En Champions 2019/20 la fuente escribe las fechas sin año. Los partidos
+  de agosto de 2020 (final a ocho en Lisboa) se guardaban como agosto de
+  2019. Se corrigió el lector (`src/sources/openfootball.py`: si una fecha
+  sin año cae más de dos meses antes que la anterior, es del año
+  siguiente) y los 11 partidos en la base.
 - No hay córners gratis para Champions: se estiman con el promedio de liga
   de cada equipo (ver docs/PLAN.md).
+
+## Auditoría (diciembre de 2026)
+
+`python scripts/auditar_datos.py` revisa la base y deja el detalle en
+`reports/auditoria_datos.json`. No cambia nada; solo informa.
+
+| Qué se revisó | Resultado |
+|---|---|
+| Partidos repetidos (misma fecha y equipos) | 0 |
+| Mismo cruce con un día de diferencia | 0 |
+| Equipo con dos partidos el mismo día | 2 (era el error de fechas de Champions 2019/20, ya corregido) |
+| Goles negativos, local = visitante, jugados en el futuro | 0 |
+| Partidos con más de 10 goles de un equipo | 1 (VVV Venlo 0-13 Ajax, 24-10-2020: es real) |
+| Más tiros a puerta que tiros | 9 |
+| Hubo goles, pero 0 tiros a puerta de los dos equipos | 10 de 57 con tiros a puerta en cero |
+| Cuotas de cierre con margen fuera de 0,98-1,30 | 35 de 173.602 |
+| Estados | 232.336 jugados, 4 por jugar, 2 cancelados, 1 adjudicado en mesa |
+
+Lo imposible se deja vacío al cargar los partidos (`clean_stats` en
+`src/features/data.py`), para que un 0 que en realidad es "sin dato" no
+cuente como un partido sin tiros. Son unos 50 partidos de 232.000, así
+que no cambia los resultados, pero evita errores raros en partidos
+concretos. Los partidos cancelados y adjudicados en mesa nunca entraron a
+los modelos (solo cuentan los `played`).
+
+Otras reglas que ya se cumplían y se comprobaron:
+
+- Todas las variables usan solo partidos anteriores a la fecha del
+  partido (`scripts/build_features.py --check` lo prueba al azar).
+- Un dato que falta queda vacío, nunca en 0. XGBoost y CatBoost saben
+  manejar vacíos; la regresión logística usa la mediana del entrenamiento.
+- Cada partido guarda de qué fuente vino (`source`) y cada descarga queda
+  en la tabla `data_updates`.
 
 ## Nombres de equipos
 

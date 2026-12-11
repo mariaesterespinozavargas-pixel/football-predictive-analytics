@@ -8,7 +8,7 @@ import pandas as pd
 import streamlit as st
 
 from frontend.api_client import ApiError, Cliente
-from frontend.formato import etiqueta_equipo, fecha_por_defecto, lineas_a_nombres, rango_temporada
+from frontend.formato import etiqueta_competicion, etiqueta_equipo, fecha_por_defecto, lineas_a_nombres, rango_temporada
 
 
 def paso(n: int, titulo: str, hecho: bool, opcional: bool = False) -> None:
@@ -149,7 +149,7 @@ def formulario(cliente: Cliente, hoy: date) -> dict | None:
     por_codigo = {c["codigo"]: c for c in comps}
     codigo = st.selectbox(
         "Competición", list(por_codigo), index=None, key="competicion", label_visibility="collapsed",
-        format_func=lambda k: f"{por_codigo[k]['nombre']}  ·  {por_codigo[k]['pais'] or 'Europa'}",
+        format_func=lambda k: etiqueta_competicion(por_codigo[k]),
         placeholder="Elige la liga o la copa",
     )
     if codigo is None:

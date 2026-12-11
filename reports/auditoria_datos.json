@@ -1,0 +1,423 @@
+{
+ "partidos": 232343,
+ "jugados": 232336,
+ "estados": {
+  "played": 232336,
+  "scheduled": 4,
+  "cancelled": 2,
+  "awarded": 1
+ },
+ "duplicados_misma_fecha_y_equipos": 0,
+ "duplicados_ejemplos": [],
+ "mismo_cruce_a_1_dia": 0,
+ "equipo_dos_partidos_mismo_dia": 2,
+ "goles_negativos": 0,
+ "goles_mayores_a_10": 1,
+ "entretiempo_mayor_que_final": 0,
+ "local_igual_visitante": 0,
+ "jugados_en_el_futuro": 0,
+ "estadisticas": {
+  "shots": {
+   "con_dato": 117855,
+   "ambos_en_cero": 0
+  },
+  "shots_target": {
+   "con_dato": 117549,
+   "ambos_en_cero": 57
+  },
+  "corners": {
+   "con_dato": 117480,
+   "ambos_en_cero": 14
+  },
+  "fouls": {
+   "con_dato": 115756,
+   "ambos_en_cero": 14
+  },
+  "yellow": {
+   "con_dato": 123170,
+   "ambos_en_cero": 5401
+  },
+  "red": {
+   "con_dato": 123169,
+   "ambos_en_cero": 101409
+  }
+ },
+ "tiros_a_puerta_mayor_que_tiros": 9,
+ "goles_sin_tiros_a_puerta": 247,
+ "cuotas_apertura": {
+  "partidos": 165034,
+  "cuota_menor_a_1_01": 0,
+  "margen_fuera_de_0_98_a_1_30": 0,
+  "margen_mediano": 1.0747
+ },
+ "cuotas_cierre": {
+  "partidos": 173602,
+  "cuota_menor_a_1_01": 0,
+  "margen_fuera_de_0_98_a_1_30": 35,
+  "margen_mediano": 1.0618
+ },
+ "cobertura": [
+  {
+   "competition_code": "ARG",
+   "partidos": 6489,
+   "desde": "2012-08-03",
+   "hasta": "2026-12-07",
+   "temporadas": 16,
+   "con_corners": 0.0,
+   "con_cuotas": 1.0
+  },
+  {
+   "competition_code": "AUT",
+   "partidos": 2728,
+   "desde": "2012-07-21",
+   "hasta": "2026-12-06",
+   "temporadas": 15,
+   "con_corners": 0.0,
+   "con_cuotas": 1.0
+  },
+  {
+   "competition_code": "B1",
+   "partidos": 5796,
+   "desde": "2005-08-05",
+   "hasta": "2026-11-29",
+   "temporadas": 22,
+   "con_corners": 0.462,
+   "con_cuotas": 0.67
+  },
+  {
+   "competition_code": "BRA",
+   "partidos": 5699,
+   "desde": "2012-05-19",
+   "hasta": "2026-12-03",
+   "temporadas": 15,
+   "con_corners": 0.0,
+   "con_cuotas": 1.0
+  },
+  {
+   "competition_code": "CHN",
+   "partidos": 3048,
+   "desde": "2014-03-07",
+   "hasta": "2026-11-08",
+   "temporadas": 13,
+   "con_corners": 0.0,
+   "con_cuotas": 0.998
+  },
+  {
+   "competition_code": "D1",
+   "partidos": 6534,
+   "desde": "2005-08-05",
+   "hasta": "2026-12-06",
+   "temporadas": 22,
+   "con_corners": 1.0,
+   "con_cuotas": 0.672
+  },
+  {
+   "competition_code": "D2",
+   "partidos": 6552,
+   "desde": "2005-08-06",
+   "hasta": "2026-12-06",
+   "temporadas": 22,
+   "con_corners": 0.486,
+   "con_cuotas": 0.673
+  },
+  {
+   "competition_code": "DNK",
+   "partidos": 3054,
+   "desde": "2012-07-13",
+   "hasta": "2026-12-07",
+   "temporadas": 15,
+   "con_corners": 0.0,
+   "con_cuotas": 1.0
+  },
+  {
+   "competition_code": "E0",
+   "partidos": 8120,
+   "desde": "2005-08-13",
+   "hasta": "2026-12-06",
+   "temporadas": 22,
+   "con_corners": 1.0,
+   "con_cuotas": 0.672
+  },
+  {
+   "competition_code": "E1",
+   "partidos": 11832,
+   "desde": "2005-08-06",
+   "hasta": "2026-12-09",
+   "temporadas": 22,
+   "con_corners": 1.0,
+   "con_cuotas": 0.673
+  },
+  {
+   "competition_code": "E2",
+   "partidos": 11644,
+   "desde": "2005-08-06",
+   "hasta": "2026-12-05",
+   "temporadas": 22,
+   "con_corners": 1.0,
+   "con_cuotas": 0.668
+  },
+  {
+   "competition_code": "E3",
+   "partidos": 11693,
+   "desde": "2005-08-06",
+   "hasta": "2026-12-05",
+   "temporadas": 22,
+   "con_corners": 1.0,
+   "con_cuotas": 0.669
+  },
+  {
+   "competition_code": "EC",
+   "partidos": 11489,
+   "desde": "2005-08-13",
+   "hasta": "2026-12-09",
+   "temporadas": 22,
+   "con_corners": 0.539,
+   "con_cuotas": 0.674
+  },
+  {
+   "competition_code": "F1",
+   "partidos": 7774,
+   "desde": "2005-07-29",
+   "hasta": "2026-12-06",
+   "temporadas": 22,
+   "con_corners": 0.951,
+   "con_cuotas": 0.658
+  },
+  {
+   "competition_code": "F2",
+   "partidos": 7824,
+   "desde": "2005-07-29",
+   "hasta": "2026-12-07",
+   "temporadas": 22,
+   "con_corners": 0.421,
+   "con_cuotas": 0.664
+  },
+  {
+   "competition_code": "FIN",
+   "partidos": 2723,
+   "desde": "2012-04-15",
+   "hasta": "2026-11-08",
+   "temporadas": 15,
+   "con_corners": 0.0,
+   "con_cuotas": 1.0
+  },
+  {
+   "competition_code": "G1",
+   "partidos": 5248,
+   "desde": "2005-08-27",
+   "hasta": "2026-12-07",
+   "temporadas": 22,
+   "con_corners": 0.426,
+   "con_cuotas": 0.656
+  },
+  {
+   "competition_code": "I1",
+   "partidos": 8120,
+   "desde": "2005-08-27",
+   "hasta": "2026-12-07",
+   "temporadas": 22,
+   "con_corners": 0.999,
+   "con_cuotas": 0.672
+  },
+  {
+   "competition_code": "I2",
+   "partidos": 9168,
+   "desde": "2005-08-26",
+   "hasta": "2026-12-09",
+   "temporadas": 22,
+   "con_corners": 0.395,
+   "con_cuotas": 0.644
+  },
+  {
+   "competition_code": "IRL",
+   "partidos": 2744,
+   "desde": "2012-03-02",
+   "hasta": "2026-11-07",
+   "temporadas": 15,
+   "con_corners": 0.0,
+   "con_cuotas": 1.0
+  },
+  {
+   "competition_code": "JPN",
+   "partidos": 4700,
+   "desde": "2012-03-10",
+   "hasta": "2026-12-06",
+   "temporadas": 15,
+   "con_corners": 0.0,
+   "con_cuotas": 1.0
+  },
+  {
+   "competition_code": "MEX",
+   "partidos": 4820,
+   "desde": "2012-07-21",
+   "hasta": "2026-12-07",
+   "temporadas": 15,
+   "con_corners": 0.0,
+   "con_cuotas": 1.0
+  },
+  {
+   "competition_code": "N1",
+   "partidos": 6454,
+   "desde": "2005-08-12",
+   "hasta": "2026-12-06",
+   "temporadas": 22,
+   "con_corners": 0.436,
+   "con_cuotas": 0.672
+  },
+  {
+   "competition_code": "NOR",
+   "partidos": 3614,
+   "desde": "2012-03-23",
+   "hasta": "2026-12-06",
+   "temporadas": 15,
+   "con_corners": 0.0,
+   "con_cuotas": 1.0
+  },
+  {
+   "competition_code": "P1",
+   "partidos": 5982,
+   "desde": "2005-08-19",
+   "hasta": "2026-12-07",
+   "temporadas": 22,
+   "con_corners": 0.48,
+   "con_cuotas": 0.713
+  },
+  {
+   "competition_code": "POL",
+   "partidos": 4233,
+   "desde": "2012-08-17",
+   "hasta": "2026-12-07",
+   "temporadas": 15,
+   "con_corners": 0.0,
+   "con_cuotas": 1.0
+  },
+  {
+   "competition_code": "ROU",
+   "partidos": 4326,
+   "desde": "2012-07-20",
+   "hasta": "2026-12-07",
+   "temporadas": 15,
+   "con_corners": 0.0,
+   "con_cuotas": 1.0
+  },
+  {
+   "competition_code": "RUS",
+   "partidos": 3416,
+   "desde": "2012-07-20",
+   "hasta": "2026-08-02",
+   "temporadas": 15,
+   "con_corners": 0.0,
+   "con_cuotas": 0.999
+  },
+  {
+   "competition_code": "SC0",
+   "partidos": 4840,
+   "desde": "2005-07-30",
+   "hasta": "2026-12-07",
+   "temporadas": 22,
+   "con_corners": 1.0,
+   "con_cuotas": 0.67
+  },
+  {
+   "competition_code": "SC1",
+   "partidos": 3775,
+   "desde": "2005-08-06",
+   "hasta": "2026-12-05",
+   "temporadas": 22,
+   "con_corners": 0.428,
+   "con_cuotas": 0.665
+  },
+  {
+   "competition_code": "SC2",
+   "partidos": 3753,
+   "desde": "2005-08-06",
+   "hasta": "2026-12-05",
+   "temporadas": 22,
+   "con_corners": 0.424,
+   "con_cuotas": 0.472
+  },
+  {
+   "competition_code": "SC3",
+   "partidos": 3746,
+   "desde": "2005-08-06",
+   "hasta": "2026-12-05",
+   "temporadas": 22,
+   "con_corners": 0.423,
+   "con_cuotas": 0.471
+  },
+  {
+   "competition_code": "SP1",
+   "partidos": 8132,
+   "desde": "2005-08-27",
+   "hasta": "2026-12-07",
+   "temporadas": 22,
+   "con_corners": 1.0,
+   "con_cuotas": 0.673
+  },
+  {
+   "competition_code": "SP2",
+   "partidos": 9873,
+   "desde": "2005-08-27",
+   "hasta": "2026-12-09",
+   "temporadas": 22,
+   "con_corners": 0.438,
+   "con_cuotas": 0.671
+  },
+  {
+   "competition_code": "SWE",
+   "partidos": 3624,
+   "desde": "2012-03-31",
+   "hasta": "2026-11-29",
+   "temporadas": 15,
+   "con_corners": 0.0,
+   "con_cuotas": 1.0
+  },
+  {
+   "competition_code": "SWZ",
+   "partidos": 2771,
+   "desde": "2012-07-13",
+   "hasta": "2026-12-06",
+   "temporadas": 15,
+   "con_corners": 0.0,
+   "con_cuotas": 1.0
+  },
+  {
+   "competition_code": "T1",
+   "partidos": 6836,
+   "desde": "2005-08-05",
+   "hasta": "2026-12-07",
+   "temporadas": 22,
+   "con_corners": 0.466,
+   "con_cuotas": 0.689
+  },
+  {
+   "competition_code": "UCL",
+   "partidos": 1997,
+   "desde": "2011-09-13",
+   "hasta": "2026-05-30",
+   "temporadas": 15,
+   "con_corners": 0.0,
+   "con_cuotas": 0.0
+  },
+  {
+   "competition_code": "UEL",
+   "partidos": 814,
+   "desde": "2020-10-22",
+   "hasta": "2025-05-21",
+   "temporadas": 5,
+   "con_corners": 0.0,
+   "con_cuotas": 0.0
+  },
+  {
+   "competition_code": "USA",
+   "partidos": 6351,
+   "desde": "2012-03-10",
+   "hasta": "2026-12-06",
+   "temporadas": 15,
+   "con_corners": 0.0,
+   "con_cuotas": 1.0
+  }
+ ],
+ "equipos_con_menos_de_20_partidos": 49,
+ "equipos": 1250
+}

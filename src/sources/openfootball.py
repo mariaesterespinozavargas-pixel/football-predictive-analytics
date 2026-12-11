@@ -124,7 +124,13 @@ def parse_txt(text: str, comp_code: str, start_year: int) -> pd.DataFrame:
             mon, day, year = MONTHS[m.group(1)], int(m.group(2)), m.group(3)
             # Sin año: julio-diciembre es el año de inicio; enero-junio, el siguiente.
             y = int(year) if year else (start_year if mon >= 7 else start_year + 1)
-            current_date, current_time = date(y, mon, day), None
+            d = date(y, mon, day)
+            # Los archivos van en orden. Si una fecha sin año cae meses antes de la
+            # anterior, es del año siguiente: la Champions 2019/20 terminó en agosto
+            # de 2020 (pandemia) y antes quedaba fechada en agosto de 2019.
+            if not year and current_date is not None and (current_date - d).days > 60:
+                d = date(y + 1, mon, day)
+            current_date, current_time = d, None
             continue
         if " v " not in line or current_date is None:
             continue

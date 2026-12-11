@@ -19,6 +19,21 @@ def pct(x: float | None, decimales: int = 0) -> str:
     return f"{x * 100:.{decimales}f} %".replace(".", ",")
 
 
+def enteros_que_suman_100(valores: dict) -> dict:
+    """{'local': .6426, 'empate': .2155, 'visitante': .1419} -> {64, 22, 14}.
+
+    Redondear cada número por separado puede dar 101 % o 99 %. Aquí se
+    redondea hacia abajo y los puntos que faltan van a los que tenían el
+    decimal más grande (método del resto mayor)."""
+    total = sum(valores.values()) or 1
+    crudos = {k: v * 100 / total for k, v in valores.items()}
+    out = {k: int(v) for k, v in crudos.items()}
+    faltan = 100 - sum(out.values())
+    for k in sorted(crudos, key=lambda k: crudos[k] - out[k], reverse=True)[:faltan]:
+        out[k] += 1
+    return out
+
+
 def num(x: float | None, decimales: int = 1) -> str:
     if x is None:
         return "—"
@@ -64,15 +79,30 @@ def fecha_por_defecto(temporada: str, hoy: date) -> date:
 
 
 def etiqueta_equipo(equipo: dict) -> str:
-    """Nombre para el selector. Football-Data usa nombres cortos ("Ath Madrid"), así que
-    se agrega el nombre conocido cuando aporta algo ("Ath Madrid · Atlético Madrid").
-    Ayuda además a encontrarlo escribiendo."""
+    """Nombre para el selector: primero en español y, entre paréntesis, el
+    original en inglés si es distinto ("Bayern de Múnich (Bayern Munich)").
+    Si no cambia, se agrega un nombre conocido cuando aporta algo. Así se
+    lo encuentra escribiendo en cualquiera de los dos idiomas."""
     nombre = equipo["nombre"]
+    en = equipo.get("nombre_en")
+    if en and sin_tildes(en) != sin_tildes(nombre):  # "Alavés"/"Alaves": basta uno
+        return f"{nombre} ({en})"
     base = sin_tildes(nombre)
     for alias in equipo.get("otros_nombres") or []:
         if base not in sin_tildes(alias):
             return f"{nombre} · {alias}"
     return nombre
+
+
+def etiqueta_competicion(c: dict) -> str:
+    """'Premier League · Inglaterra (England)', 'Liga de Campeones de la UEFA (UEFA Champions League)'."""
+    es = c["nombre"] + (f" · {c['pais']}" if c.get("pais") else "")
+    en = []
+    if c.get("nombre_en") and c["nombre_en"] != c["nombre"] and c["nombre_en"] not in c["nombre"]:
+        en.append(c["nombre_en"])
+    if c.get("pais_en") and c["pais_en"] != c.get("pais"):
+        en.append(c["pais_en"])
+    return f"{es} ({' · '.join(en)})" if en else es
 
 
 def favorito(prob: dict) -> str:

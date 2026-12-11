@@ -312,3 +312,31 @@ def test_tabla_de_revision_marca_dudosos():
         {"escrito": "Zzz", "jugador": None, "coincidencia": None, "dudoso": True}]})
     assert list(t["Revisar"]) == ["", "⚠"]
     assert list(t["En la plantilla"]) == ["Bukayo Saka", "—"]
+
+
+def test_porcentajes_enteros_suman_100():
+    from src.api.stats import enteros_que_suman_100 as api_version
+    casos = [{"local": .6426, "empate": .2155, "visitante": .1419},  # 64+22+14 (antes 101)
+             {"local": 1 / 3, "empate": 1 / 3, "visitante": 1 / 3},
+             {"local": .995, "empate": .004, "visitante": .001}]
+    for c in casos:
+        r = formato.enteros_que_suman_100(c)
+        assert sum(r.values()) == 100
+        assert r == api_version(c)
+    assert formato.enteros_que_suman_100(casos[0]) == {"local": 64, "empate": 22, "visitante": 14}
+
+
+def test_nombres_en_espanol_primero():
+    from src import nombres_es
+    assert nombres_es.equipo("Bayern Munich", "Germany") == "Bayern de Múnich"
+    assert nombres_es.equipo("Arsenal", "England") == "Arsenal"  # sin traducción, queda igual
+    assert nombres_es.pais("Germany") == "Alemania"
+    assert nombres_es.competicion("UCL", "UEFA Champions League") == "Liga de Campeones de la UEFA"
+    assert formato.etiqueta_equipo({"nombre": "Bayern de Múnich", "nombre_en": "Bayern Munich"}) \
+        == "Bayern de Múnich (Bayern Munich)"
+    assert formato.etiqueta_competicion({"nombre": "Liga de Campeones de la UEFA",
+                                         "nombre_en": "UEFA Champions League"}) \
+        == "Liga de Campeones de la UEFA (UEFA Champions League)"
+    assert formato.etiqueta_competicion({"nombre": "Premier League", "nombre_en": "Premier League",
+                                         "pais": "Inglaterra", "pais_en": "England"}) \
+        == "Premier League · Inglaterra (England)"

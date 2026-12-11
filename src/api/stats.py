@@ -96,3 +96,19 @@ def head_to_head(m: pd.DataFrame, home_id: int, away_id: int, before: pd.Timesta
         "empates": int((gf == ga).sum()),
         "victorias_equipo_visitante": int((gf < ga).sum()),
     }
+
+
+def enteros_que_suman_100(valores: dict) -> dict:
+    """Porcentajes enteros que suman exactamente 100 (método del resto mayor).
+
+    Redondear cada número por separado puede dar 101 % (64 + 22 + 15). Se
+    redondea hacia abajo y los puntos que faltan van a los que tenían el
+    decimal más grande. La interfaz tiene la misma función en
+    frontend/formato.py para análisis viejos que no traen este campo."""
+    total = sum(valores.values()) or 1
+    crudos = {k: v * 100 / total for k, v in valores.items()}
+    out = {k: int(v) for k, v in crudos.items()}
+    faltan = 100 - sum(out.values())
+    for k in sorted(crudos, key=lambda k: crudos[k] - out[k], reverse=True)[:faltan]:
+        out[k] += 1
+    return out

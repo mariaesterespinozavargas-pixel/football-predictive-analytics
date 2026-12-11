@@ -21,6 +21,7 @@ from sqlalchemy import insert, text
 from sqlalchemy.engine import Engine
 
 from src import database as db
+from src import nombres_es
 from src.api import factors, stats
 from src.features.data import EUROPEAN_CODES, load_matches, played_mask
 from src.features.elo import compute_internal_elo
@@ -49,6 +50,26 @@ class AnalysisError(Exception):
 
 def _r(x: float, nd: int = 4) -> float:
     return round(float(x), nd)
+
+
+NIVELES_CONFIANZA = {
+    "alta": "El favorito tiene 60 % o más.",
+    "media": "El favorito tiene entre 45 y 60 %.",
+    "baja": "Ningún resultado llega al 45 %.",
+}
+
+
+def _confianza(c: dict | None) -> dict | None:
+    """Confianza con su definición y, si existe, el acierto medido en las temporadas de prueba."""
+    if not c:
+        return None
+    out = {"nivel": c["nivel"], "prob_favorito": _r(c["prob_favorito"]),
+           "definicion": NIVELES_CONFIANZA[c["nivel"]],
+           "acierto_historico": None, "partidos_historicos": None}
+    if c.get("acierto_historico") is not None:
+        out["acierto_historico"] = _r(c["acierto_historico"])
+        out["partidos_historicos"] = int(c["partidos_historicos"])
+    return out
 
 
 def _release_memory() -> None:
@@ -96,7 +117,10 @@ class Analyzer:
                 self.players = pd.read_sql(text(
                     "SELECT s.player_id, p.name, s.team_id, s.season, s.position, s.minutes, s.goals, "
                     "s.shots, s.xg FROM player_season_stats s JOIN players p ON p.id = s.player_id"), conn)
-            self.team_names = dict(zip(self.teams["id"], self.teams["name"]))
+            # Nombre en español para mostrar; el original (inglés) queda en team_names_en
+            self.team_names_en = dict(zip(self.teams["id"], self.teams["name"]))
+            self.team_names = {tid: nombres_es.equipo(n, c) for tid, n, c in
+                               zip(self.teams["id"], self.teams["name"], self.teams["country"])}
             self._search_index = self._build_search_index()
         _release_memory()
 
@@ -134,7 +158,9 @@ class Analyzer:
             now = cm[cm["season"] == season]
             played = now[played_mask(now)]
             out.append({
-                "codigo": c.code, "nombre": c.name, "pais": c.country if isinstance(c.country, str) else None, "nivel": int(c.level),
+                "codigo": c.code, "nombre": nombres_es.competicion(c.code, c.name),
+                "nombre_en": c.name, "pais": nombres_es.pais(c.country),
+                "pais_en": c.country if isinstance(c.country, str) else None, "nivel": int(c.level),
                 "temporada_vigente": season,
                 "partidos_jugados_temporada": int(len(played)),
                 "ultimo_partido": played["date"].max().date().isoformat() if len(played) else None,
@@ -145,8 +171,9 @@ class Analyzer:
 
     def _build_search_index(self) -> dict[int, list[str]]:
         idx: dict[int, set[str]] = {}
-        for tid, name in self.team_names.items():
-            idx.setdefault(tid, set()).add(normalize(name))
+        for names in (self.team_names, self.team_names_en):  # español e inglés
+            for tid, name in names.items():
+                idx.setdefault(tid, set()).add(normalize(name))
         for tid, alias in zip(self.aliases["team_id"], self.aliases["alias"]):
             idx.setdefault(int(tid), set()).add(normalize(alias))
         return {k: sorted(s - {""}) for k, s in idx.items()}
@@ -197,8 +224,11 @@ class Analyzer:
         teams = []
         for tid, score in chosen:
             row = self.teams[self.teams["id"] == tid].iloc[0]
-            other = sorted({a for a in self.aliases.loc[self.aliases["team_id"] == tid, "alias"] if a != row["name"]})
-            teams.append({"id": int(tid), "nombre": row["name"], "pais": row["country"],
+            es = self.team_names[tid]
+            other = sorted({a for a in self.aliases.loc[self.aliases["team_id"] == tid, "alias"]
+                            if a not in (row["name"], es)})
+            teams.append({"id": int(tid), "nombre": es, "nombre_en": row["name"] if row["name"] != es else None,
+                          "pais": nombres_es.pais(row["country"]), "pais_en": row["country"],
                           "otros_nombres": other[:5], "coincidencia": None if score is None else int(score)})
         return {"competicion": code, "temporada": season, "aviso": note, "equipos": teams}
 
@@ -211,8 +241,9 @@ class Analyzer:
     def team_and_aliases(self, team_id: int) -> list[str]:
         """Nombre del equipo seguido de sus otros nombres (para reconocerlo en una captura)."""
         name = self._team(team_id)["name"]
-        others = sorted({a for a in self.aliases.loc[self.aliases["team_id"] == team_id, "alias"] if a != name})
-        return [name, *others]
+        es = self.team_names.get(team_id, name)
+        others = sorted({a for a in self.aliases.loc[self.aliases["team_id"] == team_id, "alias"] if a not in (name, es)})
+        return [name, *([es] if es != name else []), *others]
 
     def normalized_team_names(self) -> set[str]:
         """Todos los nombres y alias de equipos, normalizados."""
@@ -332,14 +363,17 @@ class Analyzer:
         grid = np.asarray(pred["score_matrix"])[:SCORE_GRID, :SCORE_GRID]
         result = {
             "partido": {
-                "competicion": code, "competicion_nombre": comp["name"], "temporada": season,
-                "local": {"id": hid, "nombre": home["name"]}, "visitante": {"id": aid, "nombre": away["name"]},
+                "competicion": code, "competicion_nombre": nombres_es.competicion(code, comp["name"]), "temporada": season,
+                "local": {"id": hid, "nombre": names[hid]}, "visitante": {"id": aid, "nombre": names[aid]},
                 "fecha": d.date().isoformat(), "hora": req.get("hora"), "estadio": req.get("estadio"),
                 "campo_neutral": bool(req.get("campo_neutral")),
             },
             "modelo": pred["model"],
             "probabilidades": {"local": _r(pred["p_home"]), "empate": _r(pred["p_draw"]),
                                "visitante": _r(pred["p_away"])},
+            "porcentajes": stats.enteros_que_suman_100({"local": pred["p_home"], "empate": pred["p_draw"],
+                                                  "visitante": pred["p_away"]}),
+            "confianza": _confianza(pred.get("confidence")),
             "rango_90": {k: [_r(sim["p90_low"][i]), _r(sim["p90_high"][i])]
                          for i, k in enumerate(("local", "empate", "visitante"))},
             "goles_esperados": {"local": _r(pred["expected_goals_home"], 2),
@@ -377,6 +411,7 @@ class Analyzer:
             "resultado_real": self._already_played(code, hid, aid, d),
             "avisos": self._warnings(code, d, feats, pred, lineups, req, filled),
             "modelos_entrenados_hasta": str(bundle.get("calibrated_until") or bundle.get("trained_until")),
+            "version_modelo": bundle.get("version"),
         }
         if req.get("guardar", True):
             result["analisis_id"] = self._save(comp, hid, aid, d, req, result)

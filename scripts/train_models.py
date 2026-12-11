@@ -36,9 +36,9 @@ from src.models.dataset import (DC_FILE, FEATURES_FILE, FIRST_TRAIN_DATE, TEST_Y
                                 feature_sets, load_table, market_probs)
 from src.models.ensemble import combine, fit_weights  # noqa: E402
 from src.models.goals import GoalModel  # noqa: E402
-from src.models.metrics import calibration_table, confidence_table, summarize  # noqa: E402
+from src.models.metrics import calibration_table, confidence_bands, confidence_table, summarize  # noqa: E402
 from src.models.outcome import OutcomeModel  # noqa: E402
-from src.models.scores import goal_markets, outcome_probs, score_log_loss  # noqa: E402
+from src.models.scores import align_matrix, goal_markets, outcome_probs, score_log_loss  # noqa: E402
 
 REPORTS = ROOT / "reports"
 IMG = ROOT / "docs" / "img"
@@ -60,6 +60,23 @@ def ensure_dixon_coles(dc_path: Path, db_url: str | None) -> None:
     r = rolling_dixon_coles(m, t)
     r["match_id"] = t["match_id"].values
     r.to_csv(dc_path, index=False)
+
+
+def model_version(features_path: Path) -> str:
+    """Fecha de entrenamiento + commit + huella de la tabla de variables.
+    Se guarda con cada análisis para saber con qué modelo se hizo."""
+    import hashlib
+    import subprocess
+    try:
+        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True,
+                                text=True, check=True).stdout.strip()
+    except Exception:  # noqa: BLE001 - sin git (por ejemplo en Render)
+        commit = "sin-git"
+    h = hashlib.sha256()
+    with open(features_path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return f"{time.strftime('%Y-%m-%d')}-{commit}-{h.hexdigest()[:8]}"
 
 
 def corner_features(df: pd.DataFrame) -> list[str]:
@@ -121,17 +138,38 @@ def run_fold(df: pd.DataFrame, fold: Fold, sets: dict, kinds: list[str], variant
         members_v += [goal_v, dc_v]
         members_t += [goal_t, dc_t]
         names += ["goles", "dixon_coles"]
+        # Elegir la calibración sin trampa: pesos con la 1.ª mitad de la
+        # validación, calibradores con la 1.ª mitad, medir en la 2.ª mitad.
+        # Si los pesos se ajustaran con toda la validación, la 2.ª mitad ya
+        # estaría "vista" y la calibración parecería innecesaria.
+        half = len(yv) // 2
+        first = [m[:half] for m in members_v]
+        second = [m[half:] for m in members_v]
+        w_half = fit_weights(first, yv[:half])
+        cal = Calibrator()
+        chosen = cal.select(combine(first, w_half), yv[:half], combine(second, w_half), yv[half:])
+        # Modelo final: pesos y calibración con toda la validación
         w = fit_weights(members_v, yv)
         ens_v, ens_t = combine(members_v, w), combine(members_t, w)
-        cal = Calibrator().fit(ens_v, yv)
+        cal.fit(ens_v, yv, chosen=chosen)
         final_t = cal.transform(ens_t)
+        out["probs"][f"ensamble_{variant}_sin_calibrar"] = ens_t
         out["probs"][f"ensamble_{variant}"] = final_t
         out["weights"][variant] = dict(zip(names, map(float, w)))
         out["calibration"][variant] = {"method": cal.chosen, "temperature": cal.temperature,
+                                       "vector_a": cal.vec_a.tolist(), "vector_b": cal.vec_b.tolist(),
                                        "scores": getattr(cal, "scores", {})}
         out["models"][f"ensemble_{variant}"] = {"names": names, "weights": w, "calibrator": cal}
         log(f"  {variant:18s} ENSAMBLE log-loss {summarize(final_t, yt)['log_loss']:.4f} "
             f"pesos={ {k: round(v, 2) for k, v in out['weights'][variant].items()} } calibración={cal.chosen}")
+
+    # Coherencia: la tabla de marcadores ajustada al 1X2 final, ¿predice mejor?
+    main = "sin_cuotas" if "sin_cuotas" in variants else variants[0]
+    aligned = align_matrix(mat_t, out["probs"][f"ensamble_{main}"])
+    out["goal_matrix_test_aligned"] = aligned
+    out["goal_scores"]["score_log_loss_aligned"] = score_log_loss(aligned, test["home_goals"], test["away_goals"])
+    log(f"  marcadores: log-loss {out['goal_scores']['score_log_loss_goals_model']:.4f} → "
+        f"{out['goal_scores']['score_log_loss_aligned']:.4f} ajustando al 1X2 del ensamble")
 
     # Córners (solo ligas con córners)
     t0 = time.time()
@@ -282,6 +320,24 @@ def main(argv: list[str] | None = None) -> int:
     }
     (REPORTS / f"detalles{tag}.json").write_text(json.dumps(extra, indent=2, ensure_ascii=False, default=float))
 
+    # Predicciones fuera de muestra (una fila por partido de prueba), para
+    # poder revisar o recalcular cualquier métrica sin reentrenar
+    pred_cols = {}
+    for k in [main_key, "ensamble_con_cuotas", f"{main_key}_sin_calibrar"]:
+        if k in probs:
+            for j, o in enumerate(("local", "empate", "visitante")):
+                pred_cols[f"{k}_{o}"] = probs[k][:, j]
+    for j, o in enumerate(("local", "empate", "visitante")):
+        pred_cols[f"mercado_apertura_{o}"] = mk_pre[:, j]
+    preds = pd.DataFrame({"match_id": test["match_id"].to_numpy(), "fecha": test["date"].dt.date.to_numpy(),
+                          "competicion": test["competition_code"].to_numpy(), "resultado": test["result"].to_numpy(),
+                          **pred_cols})
+    preds.to_csv(REPORTS / f"predicciones_prueba{tag}.csv.gz", index=False)
+    bands = confidence_bands(probs[main_key], y)
+    (REPORTS / f"confianza_tramos{tag}.json").write_text(json.dumps(bands, indent=2))
+    log("\nConfianza (favorito del ensamble): " + "; ".join(
+        f"{b['desde']:.0%}-{b['hasta']:.0%}: acierto {b['acierto']:.1%} en {b['partidos']:,}" for b in bands))
+
     if not args.tag:
         # Por liga, confianza, calibración, mercados de goles e importancia
         by_league = []
@@ -323,7 +379,12 @@ def main(argv: list[str] | None = None) -> int:
         gmk = goal_markets(mat)
         tg = test["total_goals"].to_numpy()
         btts = ((test["home_goals"] > 0) & (test["away_goals"] > 0)).to_numpy()
+        amk = goal_markets(np.concatenate([f["goal_matrix_test_aligned"] for f in folds]))
         goals_rep = {
+            "aligned_over25_brier": float(np.mean((amk["over_25"] - (tg > 2.5)) ** 2)),
+            "aligned_btts_brier": float(np.mean((amk["btts"] - btts) ** 2)),
+            "aligned_exact_score_hit": float(np.mean((amk["top_home"] == test["home_goals"].to_numpy())
+                                                     & (amk["top_away"] == test["away_goals"].to_numpy()))),
             "over25_brier": float(np.mean((gmk["over_25"] - (tg > 2.5)) ** 2)),
             "over25_brier_base": float(np.mean(((tg > 2.5).mean() - (tg > 2.5)) ** 2)),
             "over25_accuracy": float(np.mean((gmk["over_25"] > 0.5) == (tg > 2.5))),
@@ -342,7 +403,8 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_save and not args.tag:
         MODELS.mkdir(exist_ok=True)
         last = folds[-1]
-        bundle = {"models": last["models"], "feature_sets": sets, "trained_until": str(Fold(TEST_YEARS[-1]).valid_start.date()),
+        bundle = {"models": last["models"], "feature_sets": sets, "version": model_version(args.features),
+                   "confianza_tramos": bands, "trained_until": str(Fold(TEST_YEARS[-1]).valid_start.date()),
                   "calibrated_until": str(Fold(TEST_YEARS[-1]).test_start.date()), "corner_features": corner_features(df)}
         with open(MODELS / "modelos.pkl", "wb") as fh:
             pickle.dump(bundle, fh)

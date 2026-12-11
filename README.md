@@ -40,7 +40,7 @@ una referencia exigente, una API, una interfaz y el despliegue en la nube.
 
 ## Resultados
 
-La evaluación usa 29.888 partidos de 38 ligas (julio de 2024 a diciembre
+La evaluación usa 29.870 partidos de 38 ligas (julio de 2024 a diciembre
 de 2026) que los modelos nunca vieron al entrenar ni al elegir
 parámetros. La referencia son las cuotas de las casas de apuestas, que
 reúnen a analistas profesionales e información de último momento.
@@ -48,11 +48,11 @@ reúnen a analistas profesionales e información de último momento.
 | Modelo | Log-Loss | Brier | Acierto 1X2 |
 |---|---|---|---|
 | Siempre lo mismo (frecuencias históricas) | 1,0728 | 0,6489 | 44,0 % |
-| Dixon-Coles solo | 1,0234 | 0,6136 | 48,8 % |
-| **Ensamble sin las cuotas del partido** | **1,0116** | **0,6056** | **50,0 %** |
-| Cuotas de apertura | 1,0025 | 0,5994 | 50,5 % |
-| **Ensamble con las cuotas del partido** | **1,0017** | **0,5990** | **50,6 %** |
-| Cuotas de cierre (justo antes del partido) | 1,0003 | 0,5979 | 50,8 % |
+| Dixon-Coles solo | 1,0233 | 0,6135 | 48,9 % |
+| **Ensamble sin las cuotas del partido** | **1,0113** | **0,6054** | **50,0 %** |
+| **Ensamble con las cuotas del partido** | **1,0018** | **0,5990** | **50,5 %** |
+| Cuotas de apertura | 1,0024 | 0,5993 | 50,5 % |
+| Cuotas de cierre (justo antes del partido) | 1,0002 | 0,5979 | 50,8 % |
 
 En Log-Loss y Brier, más bajo es mejor. Cómo leer esta tabla:
 
@@ -62,7 +62,7 @@ En Log-Loss y Brier, más bajo es mejor. Cómo leer esta tabla:
   confirmadas, noticias. Es el modelo que usa la app cuando el partido
   todavía no tiene cuotas.
 - **Con las cuotas como una variable más, el modelo empata con la
-  apertura** (1,0017 contra 1,0025). Esa diferencia es muy pequeña y no
+  apertura** (1,0018 contra 1,0024). Esa diferencia es muy pequeña y no
   alcanza para decir que el modelo es mejor que el mercado. La cuota de
   cierre sigue siendo la mejor referencia.
 - **Un 50 % de acierto es lo normal en el 1X2.** Hay tres resultados
@@ -77,11 +77,11 @@ ganar cerca de 7 de cada 10. Eso se llama calibración:
 
 | El favorito del modelo tiene | Partidos | Probabilidad media | Ganó de verdad |
 |---|---|---|---|
-| 40 % o más | 79 % | 52,9 % | 53,2 % |
-| 50 % o más | 40 % | 60,8 % | 60,7 % |
-| 60 % o más | 17 % | 69,3 % | 69,5 % |
-| 70 % o más | 7 % | 77,0 % | 76,0 % |
-| 80 % o más | 2 % | 84,1 % | 84,8 % |
+| 40 % o más | 79 % | 52,9 % | 53,3 % |
+| 50 % o más | 40 % | 60,9 % | 60,7 % |
+| 60 % o más | 17 % | 69,3 % | 69,4 % |
+| 70 % o más | 7 % | 76,9 % | 75,9 % |
+| 80 % o más | 2 % | 84,1 % | 83,6 % |
 
 <img src="docs/img/calibracion_ensamble_sin_cuotas.png" alt="Gráfico de calibración" width="480">
 
@@ -89,13 +89,28 @@ Las dos columnas de la derecha casi coinciden en todas las filas. Un
 favorito al 75 % no es seguro: pierde o empata una de cada cuatro veces,
 y la app lo dice así.
 
+Otra forma de medirlo es el ECE (error de calibración esperado): la
+diferencia media entre la probabilidad que da el favorito y lo que pasó.
+El ensamble sin cuotas tiene 0,56 puntos; las cuotas de apertura, 1,12.
+O sea, el modelo predice peor que el mercado quién gana, pero sus
+porcentajes son igual de honestos o más.
+
+**La confianza que muestra la app** está definida así y medida con estos
+mismos partidos de prueba:
+
+| Confianza | El favorito tiene | Partidos de prueba | El favorito ganó |
+|---|---|---|---|
+| Alta | 60 % o más | 5.369 | 69,3 % |
+| Media | 45 a 60 % | 12.373 | 51,6 % |
+| Baja | menos de 45 % | 12.713 | 40,5 % |
+
 ### Goles y córners
 
 | Qué | Modelo | Sin modelo |
 |---|---|---|
-| Brier de más/menos de 2,5 goles | 0,2424 | 0,2495 |
-| Brier de "ambos marcan" | 0,2457 | 0,2482 |
-| Marcador exacto más probable acertado | 12,6 % | |
+| Brier de más/menos de 2,5 goles | 0,2426 | 0,2495 |
+| Brier de "ambos marcan" | 0,2456 | 0,2482 |
+| Marcador exacto más probable acertado | 12,7 % | |
 | Error medio en el total de córners | 2,69 | 2,76 |
 
 El marcador exacto sale una vez de cada ocho incluso con el más probable,
@@ -177,13 +192,24 @@ El 1X2 final es un promedio ponderado de cinco modelos: regresión
 logística, XGBoost, CatBoost, el modelo de goles y Dixon-Coles. Los pesos
 se buscan minimizando el Log-Loss en la validación.
 
-Después se prueba si conviene calibrar (regresión isotónica o escalado
-por temperatura), aprendiendo con la primera mitad de la validación y
-midiendo con la segunda. Resultado inesperado: **no hizo falta**. La
-isotónica empeoró el Log-Loss (de 1,013 a 1,026 en 2024/25) porque con
-unos 6.000 partidos memoriza ruido. Los modelos ya salen calibrados
-porque se entrenan con Log-Loss y la parada temprana evita que se
-vuelvan demasiado seguros.
+Después se prueba si conviene calibrar con tres métodos: escalado por
+temperatura (1 parámetro), *vector scaling* (un factor y un sesgo por
+resultado, con penalización L2) y regresión isotónica. Para que la
+prueba sea limpia, los pesos del ensamble y cada calibrador se aprenden
+con la primera mitad de la validación y se miden con la segunda, que
+ninguno vio. Resultado: **no hizo falta**. En las 9 pruebas (3
+temporadas x 3 versiones) "no calibrar" quedó primero o empatado. La
+isotónica empeoró siempre (de 1,013 a 1,026 en 2024/25) porque con unos
+6.000 partidos memoriza ruido. Los modelos ya salen calibrados porque se
+entrenan con Log-Loss y la parada temprana evita que se vuelvan
+demasiado seguros.
+
+La tabla de marcadores sale del modelo de goles y el 1X2 del ensamble, así
+que antes podían no cuadrar (por ejemplo, 62 % de victoria local en el
+1X2 y 58 % sumando las casillas). Ahora la tabla se ajusta para que sus
+sumas den exactamente el 1X2 final, sin cambiar su forma dentro de cada
+zona. Eso además mejoró un poco el Log-Loss del marcador exacto en las
+tres temporadas (2,924 a 2,923 de media).
 
 ### 6. Monte Carlo
 

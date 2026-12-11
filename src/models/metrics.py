@@ -52,7 +52,8 @@ def accuracy(p, y) -> float:
 
 def summarize(p, y) -> dict:
     return {"n": int(len(y)), "log_loss": log_loss(p, y), "brier": brier(p, y),
-            "rps": rps(p, y), "accuracy": accuracy(p, y)}
+            "rps": rps(p, y), "accuracy": accuracy(p, y),
+            "ece_clases": ece(p, y), "ece_favorito": top_label_ece(p, y)}
 
 
 def calibration_table(p, y, bins: int = 10) -> pd.DataFrame:
@@ -76,6 +77,35 @@ def ece(p, y, bins: int = 10) -> float:
     """Error de calibración esperado: diferencia media (ponderada) entre lo predicho y lo real."""
     t = calibration_table(p, y, bins)
     return float((t["n"] * (t["predicted"] - t["observed"]).abs()).sum() / t["n"].sum() / 3)
+
+
+def top_label_ece(p, y, bins: int = 10) -> float:
+    """ECE del favorito: cuando el resultado más probable tiene un 60 %,
+    ¿se cumple el 60 % de las veces? Es la versión más común del ECE."""
+    p = _check(p)
+    top = p.max(axis=1)
+    hit = (np.argmax(p, axis=1) == np.asarray(y)).astype(float)
+    b = np.clip((top * bins).astype(int), 0, bins - 1)
+    total = 0.0
+    for i in np.unique(b):
+        m = b == i
+        total += m.sum() * abs(top[m].mean() - hit[m].mean())
+    return float(total / len(top))
+
+
+def confidence_bands(p, y, edges=(0.0, 0.45, 0.60, 1.01)) -> list[dict]:
+    """Acierto real del favorito por tramos de su probabilidad (lo usa la app
+    para explicar qué significa la confianza de un análisis)."""
+    p = _check(p)
+    top = p.max(axis=1)
+    hit = np.argmax(p, axis=1) == np.asarray(y)
+    out = []
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        m = (top >= lo) & (top < hi)
+        if m.sum():
+            out.append({"desde": float(lo), "hasta": float(min(hi, 1.0)), "partidos": int(m.sum()),
+                        "prob_media": float(top[m].mean()), "acierto": float(hit[m].mean())})
+    return out
 
 
 def confidence_table(p, y, thresholds=(0.4, 0.5, 0.6, 0.7, 0.8)) -> pd.DataFrame:

@@ -48,8 +48,10 @@ class AlineacionPedido(BaseModel):
 
 class Competicion(BaseModel):
     codigo: str
-    nombre: str
-    pais: str | None
+    nombre: str = Field(description="Nombre en español")
+    nombre_en: str | None = Field(None, description="Nombre original (inglés)")
+    pais: str | None = Field(None, description="País en español")
+    pais_en: str | None = None
     nivel: int
     temporada_vigente: str
     partidos_jugados_temporada: int
@@ -60,8 +62,10 @@ class Competicion(BaseModel):
 
 class Equipo(BaseModel):
     id: int
-    nombre: str
-    pais: str
+    nombre: str = Field(description="Nombre en español")
+    nombre_en: str | None = Field(None, description="Nombre original en inglés, si es distinto")
+    pais: str = Field(description="País en español")
+    pais_en: str | None = None
     otros_nombres: list[str]
     coincidencia: int | None = Field(None, description="0-100, solo si se buscó un nombre")
 
@@ -282,11 +286,28 @@ class ResultadoReal(BaseModel):
     goles_visitante: int
 
 
+class Porcentajes(BaseModel):
+    local: int
+    empate: int
+    visitante: int
+
+
+class Confianza(BaseModel):
+    nivel: str = Field(description="alta (favorito ≥ 60 %), media (45-60 %) o baja (< 45 %)")
+    prob_favorito: float
+    definicion: str
+    acierto_historico: float | None = Field(
+        None, description="Cuántas veces acertó el favorito con esta confianza en las temporadas de prueba")
+    partidos_historicos: int | None = None
+
+
 class Analisis(BaseModel):
     analisis_id: int | None
     partido: Partido
     modelo: str = Field(description="ensamble_sin_cuotas o ensamble_con_cuotas")
     probabilidades: Tres
+    porcentajes: Porcentajes | None = Field(None, description="El 1X2 en enteros que suman exactamente 100")
+    confianza: Confianza | None = None
     rango_90: Rango = Field(description="Intervalo del 90 % según la incertidumbre del modelo")
     goles_esperados: Goles
     marcador_mas_probable: Marcador
@@ -303,6 +324,7 @@ class Analisis(BaseModel):
     resultado_real: ResultadoReal | None = Field(description="Solo si el partido ya se jugó")
     avisos: list[str]
     modelos_entrenados_hasta: str
+    version_modelo: str | None = Field(None, description="Fecha, commit y huella de datos del modelo usado")
     creado: str | None = None
 
 

@@ -1,0 +1,180 @@
+nombre,pais,nombre_es
+Man City,England,Manchester City
+Man United,England,Manchester United
+Nott'm Forest,England,Nottingham Forest
+Wolves,England,Wolverhampton Wanderers
+Newcastle,England,Newcastle United
+Tottenham,England,Tottenham Hotspur
+West Ham,England,West Ham United
+Brighton,England,Brighton & Hove Albion
+Leeds,England,Leeds United
+Hull,England,Hull City
+Ipswich,England,Ipswich Town
+Coventry,England,Coventry City
+Sheffield Weds,England,Sheffield Wednesday
+West Brom,England,West Bromwich Albion
+QPR,England,Queens Park Rangers
+Leicester,England,Leicester City
+Norwich,England,Norwich City
+Stoke,England,Stoke City
+Swansea,England,Swansea City
+Cardiff,England,Cardiff City
+Derby,England,Derby County
+Birmingham,England,Birmingham City
+Blackburn,England,Blackburn Rovers
+Bolton,England,Bolton Wanderers
+Charlton,England,Charlton Athletic
+Preston,England,Preston North End
+Oxford,England,Oxford United
+Lincoln,England,Lincoln City
+Alaves,Spain,Alavés
+Ath Bilbao,Spain,Athletic Club de Bilbao
+Ath Madrid,Spain,Atlético de Madrid
+Betis,Spain,Real Betis
+Celta,Spain,Celta de Vigo
+Espanol,Spain,Espanyol
+La Coruna,Spain,Deportivo de La Coruña
+Malaga,Spain,Málaga
+Oviedo,Spain,Real Oviedo
+Santander,Spain,Racing de Santander
+Sociedad,Spain,Real Sociedad
+Vallecano,Spain,Rayo Vallecano
+Cadiz,Spain,Cádiz
+Almeria,Spain,Almería
+Leganes,Spain,Leganés
+Mirandes,Spain,Mirandés
+Sp Gijon,Spain,Sporting de Gijón
+Valladolid,Spain,Real Valladolid
+Zaragoza,Spain,Real Zaragoza
+Cordoba,Spain,Córdoba
+Castellon,Spain,Castellón
+Sociedad B,Spain,Real Sociedad B
+Celta B,Spain,Celta de Vigo B
+Andorra,Spain,FC Andorra
+Inter,Italy,Inter de Milán
+Milan,Italy,AC Milan
+Roma,Italy,AS Roma
+Napoli,Italy,Nápoles
+Verona,Italy,Hellas Verona
+Sudtirol,Italy,Südtirol
+Bayern Munich,Germany,Bayern de Múnich
+Dortmund,Germany,Borussia Dortmund
+Ein Frankfurt,Germany,Eintracht Fráncfort
+FC Koln,Germany,Colonia
+Leverkusen,Germany,Bayer Leverkusen
+M'gladbach,Germany,Borussia Mönchengladbach
+Mainz,Germany,Maguncia 05
+Hamburg,Germany,Hamburgo
+Union Berlin,Germany,Unión Berlín
+Hertha,Germany,Hertha Berlín
+Fortuna Dusseldorf,Germany,Fortuna Düsseldorf
+Nurnberg,Germany,Núremberg
+Greuther Furth,Germany,Greuther Fürth
+Hannover,Germany,Hannover 96
+Bielefeld,Germany,Arminia Bielefeld
+Osnabruck,Germany,Osnabrück
+Paris SG,France,París Saint-Germain
+Paris FC,France,París FC
+Marseille,France,Olympique de Marsella
+Lyon,France,Olympique de Lyon
+Monaco,France,Mónaco
+Nice,France,Niza
+Strasbourg,France,Estrasburgo
+St Etienne,France,Saint-Étienne
+Sp Lisbon,Portugal,Sporting de Lisboa
+Sp Braga,Portugal,Sporting de Braga
+Porto,Portugal,Oporto
+Guimaraes,Portugal,Vitória de Guimarães
+Famalicao,Portugal,Famalicão
+Maritimo,Portugal,Marítimo
+For Sittard,Netherlands,Fortuna Sittard
+Den Haag,Netherlands,ADO Den Haag
+Nijmegen,Netherlands,NEC Nijmegen
+Zwolle,Netherlands,PEC Zwolle
+St. Gilloise,Belgium,Union Saint-Gilloise
+St Truiden,Belgium,Sint-Truiden
+Standard,Belgium,Standard de Lieja
+Club Brugge,Belgium,Club Brujas
+Cercle Brugge,Belgium,Cercle Brujas
+Gent,Belgium,Gante
+Antwerp,Belgium,Royal Antwerp (Amberes)
+Waregem,Belgium,Zulte Waregem
+Besiktas,Turkey,Beşiktaş
+Fenerbahce,Turkey,Fenerbahçe
+Buyuksehyr,Turkey,İstanbul Başakşehir
+Goztep,Turkey,Göztepe
+Karagumruk,Turkey,Fatih Karagümrük
+Kasimpasa,Turkey,Kasımpaşa
+Genclerbirligi,Turkey,Gençlerbirliği
+Eyupspor,Turkey,Eyüpspor
+Rizespor,Turkey,Çaykur Rizespor
+Corum,Turkey,Çorum
+Hearts,Scotland,Heart of Midlothian
+CSKA Moscow,Russia,CSKA de Moscú
+Spartak Moscow,Russia,Spartak de Moscú
+Lokomotiv Moscow,Russia,Lokomotiv de Moscú
+Dynamo Moscow,Russia,Dinamo de Moscú
+Zenit,Russia,Zenit de San Petersburgo
+Olympiakos,Greece,Olympiacos
+AEK,Greece,AEK Atenas
+Austria Vienna,Austria,Austria de Viena
+SK Rapid,Austria,Rapid de Viena
+Salzburg,Austria,Red Bull Salzburgo
+Basel,Switzerland,Basilea
+Zurich,Switzerland,Zúrich
+Luzern,Switzerland,Lucerna
+St. Gallen,Switzerland,San Galo
+FC Copenhagen,Denmark,FC Copenhague
+Brondby,Denmark,Brøndby
+Malmo FF,Sweden,Malmö FF
+Goteborg,Sweden,IFK Göteborg
+Djurgarden,Sweden,Djurgården
+Hacken,Sweden,Häcken
+Bodo/Glimt,Norway,Bodø/Glimt
+Tromso,Norway,Tromsø
+Lillestrom,Norway,Lillestrøm
+Valerenga,Norway,Vålerenga
+Legia,Poland,Legia de Varsovia
+Lech Poznan,Poland,Lech Poznań
+Wisla,Poland,Wisła Cracovia
+Rakow,Poland,Raków Częstochowa
+Atl. Tucuman,Argentina,Atlético Tucumán
+Estudiantes L.P.,Argentina,Estudiantes de La Plata
+Gimnasia L.P.,Argentina,Gimnasia y Esgrima La Plata
+Dep. Riestra,Argentina,Deportivo Riestra
+Ind. Rivadavia,Argentina,Independiente Rivadavia
+Huracan,Argentina,Huracán
+Lanus,Argentina,Lanús
+Central Cordoba,Argentina,Central Córdoba
+Talleres Cordoba,Argentina,Talleres de Córdoba
+Union de Santa Fe,Argentina,Unión de Santa Fe
+Newells Old Boys,Argentina,Newell's Old Boys
+San Martin S.J.,Argentina,San Martín de San Juan
+Sarmiento Junin,Argentina,Sarmiento de Junín
+Velez Sarsfield,Argentina,Vélez Sarsfield
+Estudiantes Rio Cuarto,Argentina,Estudiantes de Río Cuarto
+Argentinos Jrs,Argentina,Argentinos Juniors
+Sao Paulo,Brazil,São Paulo
+Gremio,Brazil,Grêmio
+Atletico-MG,Brazil,Atlético Mineiro
+Athletico-PR,Brazil,Athletico Paranaense
+Flamengo RJ,Brazil,Flamengo
+Botafogo RJ,Brazil,Botafogo
+Vasco,Brazil,Vasco da Gama
+Ceara,Brazil,Ceará
+Vitoria,Brazil,Vitória
+Bragantino,Brazil,Red Bull Bragantino
+Chapecoense-SC,Brazil,Chapecoense
+Club America,Mexico,Club América
+Club Leon,Mexico,Club León
+Queretaro,Mexico,Querétaro
+UNAM Pumas,Mexico,Pumas UNAM
+Juarez,Mexico,FC Juárez
+Atl. San Luis,Mexico,Atlético de San Luis
+Guadalajara Chivas,Mexico,Chivas de Guadalajara
+Mazatlan FC,Mexico,Mazatlán FC
+AS Monaco FC,MCO,Mónaco
+Slavia Praha,Czech Republic,Slavia de Praga
+Qarabağ FK,Azerbaijan,Qarabağ
+FK Kairat,Kazakhstan,Kairat Almaty
+Paphos FC,Cyprus,Pafos

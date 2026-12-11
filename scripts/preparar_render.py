@@ -38,8 +38,8 @@ DATOS_URL = os.environ.get(
     "https://raw.githubusercontent.com/mariaesterespinozavargas-pixel/football-predictive-analytics/datos-render",
 )
 ARCHIVOS = {
-    "modelos.pkl": "2f1aac6c5fa5c505d030437d86098f859f41def0d3748cce120a57692482c69d",
-    "futbol.db.gz": "20460a8446b5d64441f9873d4feee62c610414d3b51f9fb68c6f5a8c34db5d69",
+    "modelos.pkl": "313584112d866eb35c1cdf0d5c217b7f02f54e30ffd308047139b943d76b7bc4",
+    "futbol.db.gz": "83eb25c4f95e6aa3f7668a8d95ff60fa7cc24d65c4eafffc4a433609425568ca",
 }
 MODELOS = ROOT / "models" / "modelos.pkl"
 BASE_SQLITE = ROOT / "data" / "futbol.db"

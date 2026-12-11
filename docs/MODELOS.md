@@ -9,22 +9,22 @@ diciembre de 2026) y están en la carpeta `reports/`.
 | | Log-Loss | Acierto 1X2 |
 |---|---|---|
 | Siempre la misma predicción (frecuencias históricas) | 1,073 | 44,0 % |
-| **Modelo sin cuotas del partido** (el principal de la app) | **1,012** | **50,0 %** |
-| **Modelo con cuotas del partido** | **1,002** | **50,6 %** |
+| **Modelo sin cuotas del partido** (el principal de la app) | **1,011** | **50,0 %** |
+| **Modelo con cuotas del partido** | **1,002** | **50,5 %** |
 | Cuotas de las casas de apuestas al abrir el mercado | 1,002 | 50,5 % |
 | Cuotas de cierre (justo antes del partido) | 1,000 | 50,8 % |
 
-Prueba: 29.888 partidos con cuotas de 38 ligas, de julio de 2024 a
+Prueba: 29.870 partidos con cuotas de 38 ligas, de julio de 2024 a
 diciembre de 2026. Ninguno se usó para entrenar ni para elegir nada.
 
 Lo más importante:
 
 - Las probabilidades están bien calibradas. Cuando el modelo dice 70 %,
   el favorito gana cerca de 7 de cada 10 veces.
-- Cuando el modelo tiene un favorito claro (60 % o más), acierta el 69,5 %
+- Cuando el modelo tiene un favorito claro (60 % o más), acierta el 69,4 %
   de las veces. Pasa en uno de cada seis partidos.
 - Con las cuotas del partido como una variable más, el modelo queda
-  ligeramente por delante de las cuotas de apertura (1,0017 contra 1,0025)
+  ligeramente por delante de las cuotas de apertura (1,0018 contra 1,0024)
   y apenas por detrás de las de cierre, que son la referencia más difícil
   que existe.
 
@@ -111,9 +111,19 @@ córners en Football-Data.
 
 El 1X2 final es un promedio ponderado de cinco modelos: regresión
 logística, XGBoost, CatBoost, el modelo de goles y Dixon-Coles. Los pesos
-se eligen con la validación. Después se prueba si hace falta calibrar
-(isotónica o temperatura), aprendiendo con la primera mitad de la
-validación y midiendo con la segunda.
+se eligen con la validación. Después se prueba si hace falta calibrar (temperatura,
+vector scaling o isotónica). Para elegir sin trampa, los pesos y los
+calibradores se aprenden con la primera mitad de la validación y se
+miden con la segunda. Hasta diciembre de 2026 los pesos se aprendían con
+toda la validación, así que la segunda mitad ya estaba "vista" y la
+comparación favorecía a no calibrar; se corrigió y el resultado fue el
+mismo.
+
+La tabla de marcadores se ajusta al 1X2 final (`align_matrix` en
+`src/models/scores.py`): cada zona (victorias locales, empates,
+victorias visitantes) se multiplica por un factor para que sume lo mismo
+que el ensamble. Antes la app podía mostrar un 1X2 y una tabla que no
+cuadraban.
 
 ### Monte Carlo
 
@@ -121,8 +131,14 @@ Cada partido se simula 10.000 veces. Además del azar del propio partido,
 los goles esperados se mueven un poco en cada lote de simulaciones (un 10 %
 típico) para reflejar que son una estimación. Ese 10 % es un supuesto, no
 algo medido. Con eso se dan rangos del 90 % para cada probabilidad, la
-probabilidad de sorpresa y un nivel de confianza (alta si el favorito
-saca 25 puntos o más al segundo resultado, baja si saca menos de 10).
+probabilidad de sorpresa y un nivel de confianza.
+
+La confianza depende solo de la probabilidad del favorito: **alta** con
+60 % o más, **media** entre 45 y 60 %, **baja** por debajo de 45 %. Con
+cada nivel la app muestra cuántas veces acertó el favorito en los
+partidos de prueba (ver "Acierto según la confianza"). Antes se usaba la
+distancia entre el primer y el segundo resultado, que era más difícil de
+explicar y no tenía un número medido detrás.
 
 ### Goleadores
 
@@ -137,26 +153,35 @@ desde la PC.
 
 ### 1X2, todas las versiones
 
-29.888 partidos de prueba con cuotas. En Log-Loss, Brier y RPS, más bajo
-es mejor.
+29.870 partidos de prueba con cuotas (entrenamiento de diciembre de
+2026, después de la auditoría de datos). En Log-Loss, Brier, RPS y ECE,
+más bajo es mejor. ECE favorito: diferencia media entre la probabilidad
+del favorito y su acierto real, en puntos de 0 a 1.
 
-| Modelo | Log-Loss | Brier | RPS | Acierto |
-|---|---|---|---|---|
-| Frecuencias históricas | 1,0728 | 0,6489 | 0,2282 | 44,0 % |
-| Dixon-Coles solo | 1,0234 | 0,6136 | 0,2112 | 48,8 % |
-| Regresión logística, solo estadísticas | 1,0166 | 0,6089 | 0,2088 | 49,5 % |
-| XGBoost, solo estadísticas | 1,0156 | 0,6083 | 0,2086 | 49,4 % |
-| Modelo de goles | 1,0131 | 0,6066 | 0,2078 | 49,9 % |
-| XGBoost, sin cuotas | 1,0123 | 0,6061 | 0,2075 | 50,0 % |
-| CatBoost, sin cuotas | 1,0120 | 0,6059 | 0,2075 | 50,0 % |
-| **Ensamble sin cuotas** | **1,0116** | **0,6056** | **0,2073** | **50,0 %** |
-| Cuotas de apertura | 1,0025 | 0,5994 | 0,2045 | 50,5 % |
-| XGBoost, con cuotas | 1,0019 | 0,5991 | 0,2043 | 50,5 % |
-| **Ensamble con cuotas** | **1,0017** | **0,5990** | **0,2042** | **50,6 %** |
-| Cuotas de cierre | 1,0003 | 0,5979 | 0,2038 | 50,8 % |
+| Modelo | Log-Loss | Brier | RPS | Acierto | ECE favorito |
+|---|---|---|---|---|---|
+| Frecuencias históricas | 1,0728 | 0,6489 | 0,2282 | 44,0 % | 0,0041 |
+| Dixon-Coles solo | 1,0233 | 0,6135 | 0,2112 | 48,9 % | 0,0039 |
+| Regresión logística, solo estadísticas | 1,0165 | 0,6088 | 0,2088 | 49,6 % | 0,0037 |
+| XGBoost, solo estadísticas | 1,0155 | 0,6083 | 0,2086 | 49,5 % | 0,0059 |
+| Modelo de goles | 1,0128 | 0,6064 | 0,2077 | 49,9 % | 0,0055 |
+| XGBoost, sin cuotas | 1,0121 | 0,6060 | 0,2075 | 50,0 % | 0,0059 |
+| CatBoost, sin cuotas | 1,0119 | 0,6057 | 0,2074 | 50,0 % | 0,0044 |
+| **Ensamble sin cuotas** | **1,0113** | **0,6054** | **0,2073** | **50,0 %** | **0,0056** |
+| Cuotas de apertura | 1,0024 | 0,5993 | 0,2045 | 50,5 % | 0,0112 |
+| XGBoost, con cuotas | 1,0019 | 0,5991 | 0,2043 | 50,5 % | 0,0058 |
+| **Ensamble con cuotas** | **1,0018** | **0,5990** | **0,2042** | **50,5 %** | **0,0034** |
+| Cuotas de cierre | 1,0002 | 0,5979 | 0,2038 | 50,8 % | 0,0118 |
 
-Por temporada, el ensamble sin cuotas da 1,0113 (2024/25), 1,0135
-(2025/26) y 1,0042 (2026/27, 5.391 partidos hasta el 9 de diciembre).
+Por temporada, el ensamble sin cuotas da 1,0112 (2024/25), 1,0129
+(2025/26) y 1,0043 (2026/27, 5.391 partidos hasta el 9 de diciembre).
+Con la base anterior (antes de la auditoría) daba 1,0116 en total: la
+limpieza movió el resultado en la cuarta cifra decimal, como se
+esperaba.
+
+Las predicciones de cada partido de prueba quedan en
+`reports/predicciones_prueba.csv.gz` (modelo, modelo sin calibrar y
+mercado), para recalcular cualquier métrica sin reentrenar.
 
 ### Calibración
 
@@ -167,8 +192,10 @@ diagonal, el modelo dice la verdad. El gráfico de las casas de apuestas
 está en `docs/img/calibracion_mercado_apertura.png`.
 
 Un resultado que no se esperaba: **la calibración no hizo falta**. En las
-tres temporadas, y en las tres versiones, la opción "no calibrar" ganó en
-la segunda mitad de la validación. La isotónica empeoró el Log-Loss (por
+tres temporadas, y en las tres versiones, la opción "no calibrar" ganó o
+empató en la segunda mitad de la validación (Log-Loss en
+`reports/detalles.json`; por ejemplo, 2024/25 sin cuotas: ninguna 1,0131,
+temperatura 1,0135, vector 1,0139, isotónica 1,0263). La isotónica empeoró el Log-Loss (por
 ejemplo, de 1,013 a 1,026 en 2024/25), porque con 6.000 partidos memoriza
 ruido. Los
 modelos ya salen calibrados porque se entrenan con Log-Loss y la parada
@@ -179,16 +206,25 @@ queda en el proyecto y se vuelve a probar en cada entrenamiento.
 
 | El favorito del modelo tiene | Partidos | Probabilidad media | Acierto real |
 |---|---|---|---|
-| 40 % o más | 79 % | 52,9 % | 53,2 % |
-| 50 % o más | 40 % | 60,8 % | 60,7 % |
-| 60 % o más | 17 % | 69,3 % | 69,5 % |
-| 70 % o más | 7 % | 77,0 % | 76,0 % |
-| 80 % o más | 2 % | 84,1 % | 84,8 % |
+| 40 % o más | 79 % | 52,9 % | 53,3 % |
+| 50 % o más | 40 % | 60,9 % | 60,7 % |
+| 60 % o más | 17 % | 69,3 % | 69,4 % |
+| 70 % o más | 7 % | 76,9 % | 75,9 % |
+| 80 % o más | 2 % | 84,1 % | 83,6 % |
 
 Ensamble sin cuotas. La columna "probabilidad media" y la de "acierto
-real" casi coinciden en cada fila, que es justo lo que se busca. Esta
-tabla es la que conviene mostrar en la app: un 75 % no es seguro, pero
-falla una de cada cuatro veces, no más.
+real" casi coinciden en cada fila, que es justo lo que se busca. Un 75 %
+no es seguro: falla una de cada cuatro veces, no más.
+
+Por niveles de confianza de la app (`reports/confianza_tramos.json`, se
+guarda dentro de `models/modelos.pkl` y la API lo devuelve en cada
+análisis):
+
+| Confianza | El favorito tiene | Partidos | Probabilidad media | Acierto real |
+|---|---|---|---|---|
+| Alta | 60 % o más | 5.369 | 69,3 % | 69,3 % |
+| Media | 45 a 60 % | 12.373 | 51,4 % | 51,6 % |
+| Baja | menos de 45 % | 12.713 | 40,1 % | 40,5 % |
 
 ### Por liga
 
@@ -202,10 +238,11 @@ de esperar.
 
 | Qué | Modelo | Sin modelo |
 |---|---|---|
-| Brier de más de 2,5 goles | 0,2424 | 0,2495 |
+| Brier de más de 2,5 goles | 0,2425 | 0,2495 |
 | Brier de ambos marcan | 0,2457 | 0,2482 |
-| Acierto en más/menos de 2,5 | 57,1 % | |
+| Acierto en más/menos de 2,5 | 57,0 % | |
 | Acierto del marcador exacto más probable | 12,6 % | |
+| Lo mismo, con la tabla ajustada al 1X2 del ensamble | 12,7 % | |
 | Log-Loss del marcador exacto, modelo de goles vs. Dixon-Coles | 2,893 | 2,912 |
 
 El marcador exacto es muy difícil: hasta el marcador más probable sale

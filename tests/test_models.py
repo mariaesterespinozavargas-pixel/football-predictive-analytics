@@ -190,3 +190,61 @@ def test_fold_blocks_are_in_order():
     assert tr["date"].max() < va["date"].min()
     assert va["date"].max() < te["date"].min()
     assert te["date"].max() < pd.Timestamp("2025-07-01")
+
+
+# --- Mejoras de calibración y coherencia (guía de diciembre) ---------------
+
+def test_vector_scaling_fixes_overconfident_draw():
+    rng = np.random.default_rng(3)
+    true = rng.dirichlet([4, 3, 3], size=6000)
+    y = np.array([rng.choice(3, p=p) for p in true])
+    bad = true.copy()
+    bad[:, 1] *= 0.6  # el modelo subestima siempre el empate
+    bad /= bad.sum(axis=1, keepdims=True)
+    cal = Calibrator("vector").fit(bad, y)
+    assert cal.chosen == "vector"
+    assert cal.vec_b[1] > 0.2  # sube el empate
+    assert metrics.log_loss(cal.transform(bad), y) < metrics.log_loss(bad, y) - 0.005
+
+
+def test_select_prefers_simplest_on_tie():
+    rng = np.random.default_rng(4)
+    true = rng.dirichlet([4, 3, 3], size=3000)
+    y = np.array([rng.choice(3, p=p) for p in true])
+    cal = Calibrator()
+    best = cal.select(true[:1500], y[:1500], true[1500:], y[1500:])
+    assert best in ("none", "temperature")
+    assert set(cal.scores) == set(Calibrator.METHODS)
+
+
+def test_top_label_ece_and_confidence_bands():
+    p = np.array([[0.7, 0.2, 0.1]] * 10 + [[0.4, 0.35, 0.25]] * 10)
+    y = np.array([0] * 7 + [1] * 3 + [0] * 4 + [2] * 6)
+    assert metrics.top_label_ece(p, y) == pytest.approx(0.0)
+    bands = metrics.confidence_bands(p, y)
+    assert [b["partidos"] for b in bands] == [10, 10]
+    assert bands[0]["acierto"] == pytest.approx(0.4) and bands[1]["acierto"] == pytest.approx(0.7)
+    assert "ece_favorito" in metrics.summarize(p, y)
+
+
+def test_align_matrix_matches_ensemble_and_keeps_shape():
+    from src.models.scores import align_matrix
+    m = score_matrix([1.6, 0.9], [1.0, 1.3], -0.05)
+    p = np.array([[0.5, 0.3, 0.2], [0.25, 0.3, 0.45]])
+    a = align_matrix(m, p)
+    assert np.allclose(outcome_probs(a), p)
+    # Dentro de los empates se conserva la proporción 0-0 / 1-1
+    assert a[0, 0, 0] / a[0, 1, 1] == pytest.approx(m[0, 0, 0] / m[0, 1, 1])
+    assert align_matrix(m[0], p[0]).shape == m[0].shape
+
+
+def test_confidence_levels_and_history():
+    from src.models.predict import confidence
+    bands = [{"desde": 0.0, "hasta": 0.45, "partidos": 100, "acierto": 0.41},
+             {"desde": 0.45, "hasta": 0.60, "partidos": 200, "acierto": 0.52},
+             {"desde": 0.60, "hasta": 1.0, "partidos": 50, "acierto": 0.70}]
+    assert confidence(np.array([0.40, 0.32, 0.28]))["nivel"] == "baja"
+    c = confidence(np.array([0.50, 0.30, 0.20]), bands)
+    assert c["nivel"] == "media" and c["acierto_historico"] == 0.52
+    c = confidence(np.array([0.80, 0.15, 0.05]), bands)
+    assert c["nivel"] == "alta" and c["partidos_historicos"] == 50

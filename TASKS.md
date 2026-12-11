@@ -81,3 +81,12 @@ Leyenda: [x] hecho · [ ] pendiente · [!] bloqueado
 - [x] Documentación: docs/DESPLIEGUE.md. 8 tests nuevos (132 en total)
 - [ ] Agregar GEMINI_API_KEY en Render (servicio futbol-predictivo-api) cuando exista
 - [ ] Revisión final con Ester (docs/PLAN.md, sección 13)
+
+## 8. Mejoras según la guía de calibración (diciembre de 2026)
+- [x] Nombres en español primero y el original entre paréntesis (equipos, países y competiciones); la búsqueda entiende los dos idiomas (`src/nombres_es.py`, `data/reference/nombres_es.csv`)
+- [x] Auditoría de datos (`scripts/auditar_datos.py`): 0 duplicados; corregidas las fechas de Champions 2019/20 (lector y base); estadísticas imposibles y cuotas con margen raro quedan vacías (`clean_stats`)
+- [x] Calibración: se suma vector scaling; la elección de pesos y calibrador ya no ve la mitad con la que se mide. Resultado: sigue sin hacer falta calibrar
+- [x] Métricas: ECE por clase y del favorito; predicciones de prueba guardadas en `reports/predicciones_prueba.csv.gz`
+- [x] Tabla de marcadores ajustada al 1X2 del ensamble (todo cuadra y el Log-Loss del marcador mejora un poco)
+- [x] 1X2 en enteros que suman 100; confianza definida (alta ≥ 60 %, media 45-60 %, baja < 45 %) con el acierto medido; versión del modelo en cada análisis
+- [x] Reentrenado: ensamble sin cuotas 1,0113 (antes 1,0116), con cuotas 1,0018. Datos v2 en `datos-render`. 143 tests

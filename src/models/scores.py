@@ -68,3 +68,29 @@ def score_log_loss(mat: np.ndarray, hg, ag) -> float:
     ag = np.minimum(np.asarray(ag, int), n)
     p = mat[np.arange(len(mat)), hg, ag]
     return float(-np.mean(np.log(np.clip(p, 1e-12, 1))))
+
+
+def align_matrix(mat: np.ndarray, p: np.ndarray) -> np.ndarray:
+    """Ajusta la tabla de marcadores para que su 1X2 sea exactamente `p`.
+
+    La tabla sale del modelo de goles y el 1X2 final del ensamble, así que
+    sin este paso la app podía decir "62 % gana el local" y a la vez sumar
+    un 55 % en las casillas de victoria local. Cada zona (victorias del
+    local, empates, victorias del visitante) se multiplica por un factor:
+    dentro de cada zona se conserva la forma de la tabla original. Es el
+    cambio más pequeño posible (en el sentido de la divergencia KL) que
+    cumple las tres sumas.
+    """
+    mat = np.asarray(mat, float)
+    single = mat.ndim == 2
+    if single:
+        mat, p = mat[None], np.asarray(p, float)[None]
+    n = mat.shape[1]
+    zones = [np.tril(np.ones((n, n)), -1), np.eye(n), np.triu(np.ones((n, n)), 1)]
+    base = outcome_probs(mat)
+    out = np.zeros_like(mat)
+    for k, z in enumerate(zones):
+        f = np.asarray(p, float)[:, k] / np.clip(base[:, k], 1e-12, None)
+        out += mat * z[None] * f[:, None, None]
+    out /= out.sum(axis=(1, 2), keepdims=True)
+    return out[0] if single else out

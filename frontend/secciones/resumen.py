@@ -5,13 +5,26 @@ import streamlit as st
 
 from frontend import charts
 from frontend import theme as T
-from frontend.formato import fecha_larga, num, pct
+from frontend.formato import enteros_que_suman_100, fecha_larga, num, pct
 
 CONFIANZA = {
-    "alta": "Un resultado destaca claramente sobre los otros.",
-    "media": "Hay un favorito, pero los otros resultados tienen opciones reales.",
-    "baja": "Partido muy abierto: ningún resultado se despega.",
+    "alta": "El favorito tiene 60 % o más.",
+    "media": "El favorito tiene entre 45 y 60 %.",
+    "baja": "Ningún resultado llega al 45 %.",
 }
+
+
+def texto_confianza(a: dict) -> tuple[str, str]:
+    """Nivel y explicación. Si el análisis trae el acierto medido, se muestra."""
+    c = a.get("confianza")
+    if not c:  # análisis guardados antes de este cambio
+        nivel = a["simulacion"]["confianza"]
+        return nivel, CONFIANZA.get(nivel, "")
+    detalle = c["definicion"]
+    if c.get("acierto_historico") is not None:
+        n = f"{c['partidos_historicos']:,}".replace(",", ".")
+        detalle += f" Con esta confianza el favorito acertó {pct(c['acierto_historico'])} de {n} partidos de prueba."
+    return c["nivel"], detalle
 
 
 def cifra(titulo: str, valor: str, detalle: str = "", clase: str = "") -> str:
@@ -45,6 +58,8 @@ def mostrar(a: dict) -> None:
     p = a["partido"]
     nombres = (p["local"]["nombre"], p["visitante"]["nombre"])
     prob, rango = a["probabilidades"], a["rango_90"]
+    enteros = a.get("porcentajes") or enteros_que_suman_100(prob)
+    textos = {k: f"{v} %" for k, v in enteros.items()}
 
     real = a.get("resultado_real")
     if real:
@@ -57,9 +72,9 @@ def mostrar(a: dict) -> None:
                                       (c[1], "empate", "Empate", "e"),
                                       (c[2], "visitante", f"Gana {nombres[1]}", "v")):
         lo, hi = rango[clave]
-        col.markdown(cifra(titulo, pct(prob[clave]), f"entre {pct(lo)} y {pct(hi)}", clase),
+        col.markdown(cifra(titulo, textos[clave], f"entre {pct(lo)} y {pct(hi)}", clase),
                      unsafe_allow_html=True)
-    st.plotly_chart(charts.barra_tres(prob, nombres), config=T.CONFIG_PLOTLY, key="barra_1x2")
+    st.plotly_chart(charts.barra_tres(prob, nombres, textos=textos), config=T.CONFIG_PLOTLY, key="barra_1x2")
 
     sim = a["simulacion"]
     marcador = a["marcador_mas_probable"]
@@ -67,8 +82,9 @@ def mostrar(a: dict) -> None:
     c = st.columns(4)
     c[0].markdown(cifra("Marcador más probable", marcador["marcador"].replace("-", " – "),
                         f"{pct(marcador['probabilidad'], 1)} de las veces"), unsafe_allow_html=True)
-    c[1].markdown(cifra("Confianza", f"<span class='etiqueta {sim['confianza']}'>{sim['confianza']}</span>",
-                        CONFIANZA.get(sim["confianza"], "")), unsafe_allow_html=True)
+    nivel, detalle = texto_confianza(a)
+    c[1].markdown(cifra("Confianza", f"<span class='etiqueta {nivel}'>{nivel}</span>", detalle),
+                  unsafe_allow_html=True)
     c[2].markdown(cifra("Sorpresa", pct(sim["probabilidad_sorpresa"]),
                         "probabilidad de que gane el que no es favorito"), unsafe_allow_html=True)
     c[3].markdown(cifra("Goles en total", f"{gmin} a {gmax}", "en 9 de cada 10 partidos simulados"),
@@ -77,7 +93,7 @@ def mostrar(a: dict) -> None:
     st.markdown("### Qué tan firme es la predicción")
     izq, der = st.columns([1.5, 1])
     with izq:
-        st.plotly_chart(charts.rangos(prob, rango, nombres), config=T.CONFIG_PLOTLY, key="rangos")
+        st.plotly_chart(charts.rangos(prob, rango, nombres, textos=textos), config=T.CONFIG_PLOTLY, key="rangos")
     with der:
         n_sim = f"{sim['partidos_simulados']:,}".replace(",", ".")
         st.markdown(
@@ -96,11 +112,14 @@ def mostrar(a: dict) -> None:
     if mercado:
         st.markdown("### Modelo frente a las casas de apuestas")
         st.caption("Probabilidades de las cuotas sin el margen de la casa.")
-        st.plotly_chart(charts.barra_tres(mercado, nombres), config=T.CONFIG_PLOTLY, key="barra_mercado")
+        st.plotly_chart(charts.barra_tres(mercado, nombres, textos={k: f"{v} %" for k, v in
+                                                                  enteros_que_suman_100(mercado).items()}),
+                        config=T.CONFIG_PLOTLY, key="barra_mercado")
 
     st.markdown(
         f"<p class='nota'>Modelo: {a['modelo'].replace('_', ' ')} · entrenado con partidos hasta "
         f"{a['modelos_entrenados_hasta']}"
+        + (f" · versión {a['version_modelo']}" if a.get("version_modelo") else "")
         + (f" · análisis n.º {a['analisis_id']}" if a.get("analisis_id") else "") + "</p>",
         unsafe_allow_html=True,
     )

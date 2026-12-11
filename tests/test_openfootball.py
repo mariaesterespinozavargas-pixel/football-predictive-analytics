@@ -45,3 +45,14 @@ def test_cancelled_and_no_halftime():
 
 def test_parse_score_scheduled():
     assert parse_score("")["status"] == "scheduled"
+
+
+def test_dates_after_june_keep_chronology():
+    """Champions 2019/20: la fase final se jugó en agosto de 2020, no de 2019."""
+    texto = "\n".join([
+        "▪ Round of 16", "  Tue Feb 18", "    21:00  Atalanta (ITA)  v Valencia CF (ESP)  4-1 (2-0)",
+        "  Fri Aug 7", "    21:00  Juventus FC (ITA)  v Olympique Lyonnais (FRA)  2-1 (2-1)",
+        "▪ Final", "  Sun Aug 23", "    21:00  Paris Saint-Germain (FRA)  v FC Bayern München (GER)  0-1 (0-0)",
+    ])
+    df = parse_txt(texto, "UCL", 2019)
+    assert [str(d) for d in df["date"]] == ["2020-02-18", "2020-08-07", "2020-08-23"]
