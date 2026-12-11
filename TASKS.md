@@ -72,6 +72,12 @@ Leyenda: [x] hecho · [ ] pendiente · [!] bloqueado
 - [ ] Probar con la clave real de Gemini cuando exista (modelo por defecto `gemini-3.5-flash-lite`, cambiable con GEMINI_MODEL)
 
 ## 7. Portafolio y despliegue
-- [ ] README con capturas, explicación matemática y resultados de evaluación
-- [ ] Supabase (proyecto nuevo) + Render (plan free)
+- [x] README con capturas, explicación matemática (Elo, Dixon-Coles, gradient boosting, Log-Loss, ensamble, calibración, Monte Carlo) y resultados honestos
+- [x] Supabase: proyecto `futbol-predictivo-ml` (free, us-west-1), esquema `futbol` con rol propio, 232.343 partidos cargados
+- [x] Render (free): web https://futbol-predictivo.onrender.com y API https://futbol-predictivo-api.onrender.com
+- [x] API liviana para 512 MB: modo liviano de variables (idéntico, probado), Elo una vez, lectura por partes; ~950 MB → ~400 MB, análisis 7 s → 1 s. Historia desde 2012 en la nube (experimento en docs/DESPLIEGUE.md)
+- [x] Base y modelos para Render en la rama `datos-render` (huellas SHA-256 en scripts/preparar_render.py)
+- [x] Workflow que visita la API dos veces por semana para que Supabase no se pause
+- [x] Documentación: docs/DESPLIEGUE.md. 8 tests nuevos (132 en total)
+- [ ] Agregar GEMINI_API_KEY en Render (servicio futbol-predictivo-api) cuando exista
 - [ ] Revisión final con Ester (docs/PLAN.md, sección 13)

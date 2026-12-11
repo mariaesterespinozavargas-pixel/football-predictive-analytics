@@ -1,0 +1,27 @@
+# Supabase (plan gratuito) pausa el proyecto tras 7 días sin actividad.
+# Dos veces por semana se visita la API publicada en Render: al despertar,
+# la API lee la base de Supabase y eso cuenta como actividad.
+name: Mantener activa la base
+
+on:
+  schedule:
+    - cron: "17 12 * * 1,4"   # lunes y jueves, 12:17 UTC (08:17 en Bolivia)
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  visitar-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Despertar la API y consultar la base
+        run: |
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 120 https://futbol-predictivo-api.onrender.com/salud; then
+              curl -fsS --max-time 120 "https://futbol-predictivo-api.onrender.com/competiciones" > /dev/null
+              exit 0
+            fi
+            sleep 30
+          done
+          exit 1

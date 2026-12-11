@@ -23,5 +23,9 @@ Sistema de análisis predictivo de fútbol con ML. Plan completo: `docs/PLAN.md`
 - Repo público en `mariaesterespinozavargas-pixel/football-predictive-analytics`.
 - Despliegue: Render (workspace "My Workspace", plan free) + Supabase (proyecto nuevo, plan free). "my-closet" es otro proyecto: NO tocarlo.
 
+## Publicado (Fase 7)
+- Web: https://futbol-predictivo.onrender.com · API: https://futbol-predictivo-api.onrender.com · Supabase: proyecto `futbol-predictivo-ml` (esquema `futbol`). Detalle y cómo actualizar datos/modelos: `docs/DESPLIEGUE.md`.
+- Render free = 512 MB: la API usa el modo liviano de variables y `HISTORIA_DESDE=2012-07-01`. No volver a calcular variables con toda la tabla en la API.
+
 ## Stack
-Python 3.11, pandas, numpy, scipy, statsmodels, scikit-learn, xgboost, FastAPI, Streamlit, Plotly, SQLAlchemy (SQLite local / PostgreSQL), rapidfuzz, google-genai, pytest.
+Python 3.12 (models/modelos.pkl usa scikit-learn 1.10; versiones fijas en requirements-render-api.txt), pandas, numpy, scipy, statsmodels, scikit-learn, xgboost, FastAPI, Streamlit, Plotly, SQLAlchemy (SQLite local / PostgreSQL), rapidfuzz, google-genai, pytest.
