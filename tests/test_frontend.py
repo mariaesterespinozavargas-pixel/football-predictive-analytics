@@ -1,0 +1,245 @@
+"""Pruebas de la interfaz (Fase 5).
+
+No necesitan la base ni los modelos: usan una respuesta real de /analizar
+guardada en tests/fixtures/analisis_ejemplo.json (Arsenal - Liverpool) y un
+cliente falso en lugar de la API.
+"""
+from __future__ import annotations
+
+import copy
+import json
+from datetime import date
+from pathlib import Path
+
+import httpx
+import plotly.graph_objects as go
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from frontend import charts, formato
+from frontend.api_client import ApiError, Cliente
+
+ROOT = Path(__file__).resolve().parents[1]
+EJEMPLO = json.loads((ROOT / "tests" / "fixtures" / "analisis_ejemplo.json").read_text(encoding="utf-8"))
+NOMBRES = ("Arsenal", "Liverpool")
+
+
+# ---------------------------------------------------------------- formato
+def test_porcentajes_y_numeros_con_coma():
+    assert formato.pct(0.5332) == "53 %"
+    assert formato.pct(0.1081, 1) == "10,8 %"
+    assert formato.num(1.92, 2) == "1,92"
+    assert formato.puntos(4) == "+4,0"
+    assert formato.puntos(-1.25) == "−1,2"
+    assert formato.pct(None) == "—"
+
+
+def test_fechas_en_espanol():
+    assert formato.fecha_larga("2026-12-20") == "domingo 20 de diciembre de 2026"
+    assert formato.fecha_corta(date(2026, 1, 8)) == "08/01/26"
+
+
+def test_rango_de_temporada():
+    assert formato.rango_temporada("2026/27") == (date(2026, 7, 1), date(2027, 6, 30))
+    assert formato.rango_temporada("2026") == (date(2026, 1, 1), date(2026, 12, 31))
+    assert formato.fecha_por_defecto("2026/27", date(2026, 12, 11)) == date(2026, 12, 11)
+    assert formato.fecha_por_defecto("2025", date(2026, 3, 1)) == date(2025, 12, 31)
+
+
+def test_etiqueta_de_equipo_agrega_nombre_conocido():
+    assert formato.etiqueta_equipo({"nombre": "Ath Madrid", "otros_nombres": ["Atlético Madrid"]}) \
+        == "Ath Madrid · Atlético Madrid"
+    # Si el alias solo agrega "FC" o tildes, no se repite
+    assert formato.etiqueta_equipo({"nombre": "Arsenal", "otros_nombres": ["Arsenal FC"]}) == "Arsenal"
+    assert formato.etiqueta_equipo({"nombre": "Malaga", "otros_nombres": ["Málaga CF"]}) == "Malaga"
+
+
+def test_goles_totales_suma_el_mapa():
+    dist = formato.goles_totales(EJEMPLO["mapa_marcadores"])
+    assert len(dist) == 11
+    assert sum(dist) == pytest.approx(sum(map(sum, EJEMPLO["mapa_marcadores"])))
+    # Más de 2,5 goles calculado desde el mapa ≈ el que da la API
+    assert sum(dist[3:]) == pytest.approx(EJEMPLO["mercados"]["mas_de_2_5_goles"], abs=0.02)
+
+
+def test_nombres_de_alineacion():
+    texto = "1. Raya\nWhite, Saliba;  Gabriel\n\n- Saka"
+    assert formato.lineas_a_nombres(texto) == ["Raya", "White", "Saliba", "Gabriel", "Saka"]
+    assert len(formato.lineas_a_nombres("\n".join(f"J{i}x" for i in range(15)))) == 11
+
+
+# ---------------------------------------------------------------- gráficos
+def test_graficos_se_construyen_con_la_respuesta_real():
+    a = EJEMPLO
+    est = a["estadisticas"]
+    figuras = [
+        charts.barra_tres(a["probabilidades"], NOMBRES),
+        charts.rangos(a["probabilidades"], a["rango_90"], NOMBRES),
+        charts.mapa_marcadores(a["mapa_marcadores"], NOMBRES, a["marcador_mas_probable"]["marcador"]),
+        charts.distribucion_goles(a["mapa_marcadores"], a["mercados"]["mas_de_2_5_goles"]),
+        charts.forma(est["local"]["ultimos_partidos"], est["visitante"]["ultimos_partidos"], NOMBRES),
+        charts.comparacion(est["local"]["temporada"], est["visitante"]["temporada"], NOMBRES),
+        charts.corners(a["corners"], NOMBRES),
+        charts.factores(a["factores"], NOMBRES),
+    ]
+    for f in figuras:
+        assert isinstance(f, go.Figure)
+        assert len(f.data) >= 1
+        f.to_json()  # que se pueda serializar para el navegador
+
+
+def test_barra_1x2_respeta_colores_y_orden():
+    f = charts.barra_tres(EJEMPLO["probabilidades"], NOMBRES)
+    assert [t.name for t in f.data] == ["Arsenal", "Empate", "Liverpool"]
+    assert f.data[0].marker.color == charts.T.LOCAL
+    assert f.data[2].marker.color == charts.T.VISITANTE
+    assert sum(t.x[0] for t in f.data) == pytest.approx(1.0)
+
+
+def test_mapa_marca_el_marcador_mas_probable():
+    f = charts.mapa_marcadores(EJEMPLO["mapa_marcadores"], NOMBRES, "2-1")
+    rect = [s for s in f.layout.shapes if s.type == "rect"]
+    assert len(rect) == 1
+    assert (rect[0].x0, rect[0].y0) == (0.5, 1.5)  # columna = goles del visitante, fila = del local
+
+
+def test_forma_acumula_puntos():
+    partidos = [{"fecha": f"2026-10-{d:02d}", "condicion": "L", "rival": "X", "goles_a_favor": gf,
+                 "goles_en_contra": gc, "resultado": r, "competicion": "E0"}
+                for d, gf, gc, r in [(1, 2, 0, "G"), (8, 1, 1, "E"), (15, 0, 1, "P"), (22, 3, 1, "G")]]
+    f = charts.forma(partidos, [], NOMBRES)
+    assert list(f.data[0].y) == [3, 4, 4, 7]
+    assert list(f.data[0].x) == [7, 8, 9, 10]  # el último partido siempre a la derecha
+
+
+def test_factores_inclinacion_y_sin_datos():
+    lista = [
+        {"factor": "A", "descripcion": "", "impacto_local": 4, "impacto_empate": -1, "impacto_visitante": -3,
+         "sin_datos": False},
+        {"factor": "B", "descripcion": "", "impacto_local": -2, "impacto_empate": 0, "impacto_visitante": 2,
+         "sin_datos": False},
+        {"factor": "C", "descripcion": "", "impacto_local": 0, "impacto_empate": 0, "impacto_visitante": 0,
+         "sin_datos": True},
+    ]
+    f = charts.factores(lista, NOMBRES)
+    assert list(f.data[0].y) == ["B", "A"]  # el más grande arriba; C (sin datos) no se dibuja
+    assert list(f.data[0].x) == [-4, 7]
+
+
+# ---------------------------------------------------------------- cliente
+def _cliente_con(respuesta: httpx.Response) -> Cliente:
+    class Falso:
+        def get(self, *a, **k):
+            return respuesta
+
+        post = get
+
+    return Cliente(http=Falso())
+
+
+def test_cliente_muestra_el_mensaje_de_la_api():
+    r = httpx.Response(422, json={"detail": "La fecha está fuera de la temporada vigente."})
+    with pytest.raises(ApiError) as e:
+        _cliente_con(r).analizar({})
+    assert e.value.mensaje == "La fecha está fuera de la temporada vigente."
+    assert e.value.estado == 422
+
+
+def test_cliente_resume_errores_de_validacion():
+    r = httpx.Response(422, json={"detail": [
+        {"loc": ["body", "hora"], "msg": "String should match pattern"},
+        {"loc": ["body"], "msg": "Value error, El equipo local y el visitante no pueden ser el mismo."},
+    ]})
+    with pytest.raises(ApiError) as e:
+        _cliente_con(r).analizar({})
+    assert "hora: String should match pattern" in e.value.mensaje
+    assert "no pueden ser el mismo" in e.value.mensaje
+    assert "Value error" not in e.value.mensaje
+
+
+# ---------------------------------------------------------------- la app entera
+COMPETICIONES = [{"codigo": "E0", "nombre": "Premier League", "pais": "England", "nivel": 1,
+                  "temporada_vigente": "2026/27", "partidos_jugados_temporada": 150,
+                  "ultimo_partido": "2026-12-09", "tiene_corners": True, "tiene_cuotas": True}]
+EQUIPOS = {"competicion": "E0", "temporada": "2026/27", "aviso": None, "equipos": [
+    {"id": 785, "nombre": "Arsenal", "pais": "England", "otros_nombres": ["Arsenal FC"], "coincidencia": None},
+    {"id": 879, "nombre": "Liverpool", "pais": "England", "otros_nombres": [], "coincidencia": None},
+]}
+
+
+class ClienteFalso:
+    """Responde como la API, sin base ni modelos. Guarda lo que se le pidió."""
+
+    pedidos: list[dict] = []
+    respuesta: dict = EJEMPLO
+
+    def salud(self):
+        return {"estado": "ok", "partidos": 232336, "ultimo_partido": "2026-12-09", "equipos": 1250,
+                "competiciones": 40, "jugadores": 0, "modelos_listos": True, "hoy": "2026-12-11"}
+
+    def competiciones(self):
+        return COMPETICIONES
+
+    def equipos(self, competicion, buscar=None, limite=500):
+        if buscar:
+            hallados = [e for e in EQUIPOS["equipos"] if formato.sin_tildes(buscar) in e["nombre"].lower()]
+            return {**EQUIPOS, "equipos": hallados[:limite]}
+        return EQUIPOS
+
+    def analizar(self, pedido):
+        ClienteFalso.pedidos.append(pedido)
+        return ClienteFalso.respuesta
+
+
+@pytest.fixture
+def app(monkeypatch):
+    monkeypatch.setattr(Cliente, "desde_entorno", classmethod(lambda cls: ClienteFalso()))
+    ClienteFalso.pedidos = []
+    ClienteFalso.respuesta = EJEMPLO
+    at = AppTest.from_file(str(ROOT / "frontend" / "app.py"), default_timeout=60)
+    at.run()
+    return at
+
+
+def _armar_partido(at: AppTest) -> AppTest:
+    at.selectbox(key="competicion").set_value("E0").run()
+    at.selectbox(key="local_E0").set_value("Arsenal").run()
+    at.selectbox(key="visitante_E0").set_value("Liverpool").run()
+    return at
+
+
+def test_la_app_arranca_sin_errores(app):
+    assert not app.exception
+    assert any("Elige un partido" in m.value for m in app.markdown)
+
+
+def test_flujo_completo_hasta_las_pestanas(app):
+    at = _armar_partido(app)
+    assert not at.exception
+    boton = next(b for b in at.button if b.label == "Analizar partido")
+    boton.click().run()
+    assert not at.exception
+    pedido = ClienteFalso.pedidos[-1]
+    assert pedido["competicion"] == "E0"
+    assert (pedido["equipo_local_id"], pedido["equipo_visitante_id"]) == (785, 879)
+    assert pedido["fecha"] == "2026-12-11"
+    assert "cuotas" not in pedido and "hora" not in pedido
+    assert [t.label for t in at.tabs] == ["Resumen", "Estadísticas y gráficos", "Jugadores", "Factores", "Chat"]
+    textos = " ".join(m.value for m in at.markdown)
+    assert "Todavía no hay datos de jugadores" in textos  # se dice, no se inventa
+    assert "53 %" in textos  # probabilidad local del ejemplo
+
+
+def test_texto_libre_se_busca_con_la_api():
+    from frontend.secciones.formulario import buscar_equipo
+
+    assert buscar_equipo(ClienteFalso(), "E0", "LIVERPOOL")["id"] == 879
+    assert buscar_equipo(ClienteFalso(), "E0", "Real Madrid") is None
+
+
+def test_liga_sin_corners_lo_dice(app):
+    ClienteFalso.respuesta = {**copy.deepcopy(EJEMPLO), "corners": None}
+    at = _armar_partido(app)
+    next(b for b in at.button if b.label == "Analizar partido").click().run()
+    assert not at.exception
+    assert any("no tiene datos de córners" in m.value for m in at.markdown)

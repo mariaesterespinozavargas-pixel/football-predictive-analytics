@@ -56,8 +56,12 @@ Leyenda: [x] hecho · [ ] pendiente · [!] bloqueado
 - [ ] Estadio automático del equipo local: falta la tabla de estadios
 
 ## 5. Interfaz
-- [ ] Streamlit: flujo de 5 pasos + pestañas de resultados
-- [ ] Gráficos Plotly
+- [x] Streamlit (`frontend/`): flujo de 5 pasos + pestañas Resumen, Estadísticas y gráficos, Jugadores, Factores y Chat. Documentación: docs/INTERFAZ.md
+- [x] Gráficos Plotly: 1X2, rango del 90 %, mapa de marcadores, goles totales, forma, local vs visitante, córners, historial directo, factores, goleadores
+- [x] Tema oscuro, colores local/visitante revisados para daltonismo, vista de celular
+- [x] Un solo comando en la PC (`streamlit run frontend/app.py`); con `API_URL` usa una API aparte (para Render)
+- [x] 17 tests nuevos (84 en total), incluido el flujo completo con `AppTest`
+- [ ] Goleadores reales: falta descargar FBref desde la PC (la pestaña lo dice)
 
 ## 6. Alineación por captura y chatbot
 - [ ] Lectura de captura (Gemini; respaldo EasyOCR) + tabla de revisión
