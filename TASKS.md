@@ -11,8 +11,8 @@ Leyenda: [x] hecho · [ ] pendiente · [!] bloqueado
 - [ ] Clave GEMINI_API_KEY (la crean los padres de Ester; se necesita en la fase 6)
 
 ## 1. Datos y ETL
-- [x] Esquema de base de datos (equipos, alias, partidos, jugadores, Elo, estadios, análisis) — `src/database.py`
-- [x] Descarga Football-Data: 126.502 partidos, 38 ligas, 2016/17–2026/27
+- [x] Esquema de base de datos (equipos, alias, partidos, jugadores, Elo, estadios, análisis) en `src/database.py`
+- [x] Descarga Football-Data: 126.502 partidos, 38 ligas, 2016/17 a 2026/27
 - [x] Descarga Champions/Europa (openfootball): 2.189 partidos. Falta UCL 2026/27 en la fuente (ver docs/DATOS.md)
 - [!] Estadísticas de jugadores: código listo (FBref vía soccerdata + respaldo Understat); falta descargar desde la PC
 - [!] Ratings Elo (ClubElo): código listo; falta descargar desde la PC
@@ -23,10 +23,14 @@ Leyenda: [x] hecho · [ ] pendiente · [!] bloqueado
 
 ## 2. Variables (feature engineering)
 - [x] Detección de temporada (`src/seasons.py`, adelantada en la Fase 1)
-- [ ] Forma 5/10, local/visitante, H2H con respaldo
-- [ ] Descanso, rotación, horario, estadio/viaje
-- [ ] Calidad de alineación y bajas
-- [ ] Test anti fuga de datos
+- [x] Forma 5/10 y con peso exponencial, rachas, local/visitante, H2H con respaldo (`src/features/`)
+- [x] Fuerza ajustada al rival, choque de estilos, estilo (faltas, tarjetas, córners) y eficiencia
+- [x] Elo propio (respaldo de ClubElo); pasa a ClubElo solo cuando haya datos
+- [x] Descanso, partidos en 14/21/30 días, rotación (Europa cerca + "no se juega nada"), tabla, horario local
+- [x] Calidad de alineación y bajas: código listo; se activa cuando haya datos de jugadores
+- [x] Test anti fuga de datos (tests + `scripts/build_features.py --check`, 12/12 fechas OK)
+- [x] Documentación: `docs/VARIABLES.md` (173 variables)
+- [ ] Tabla de estadios con coordenadas (para `travel_km`); Wikidata responde desde la nube
 
 ## 3. Modelos
 - [ ] Dixon-Coles (goles), binomial negativa (córners)

@@ -261,7 +261,7 @@ football-predictive-analytics/
 
 │ ├── seasons.py \# detección automática de temporada
 
-│ ├── feature_engineering.py \# forma, H2H, descanso, rotación, bajas
+│ ├── features/ \# forma, H2H, Elo, descanso, rotación, bajas (ver docs/VARIABLES.md)
 
 │ ├── models.py \# Dixon-Coles, binomial negativa, LogReg/XGBoost
 

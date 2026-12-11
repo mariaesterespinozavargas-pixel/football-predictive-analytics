@@ -19,3 +19,4 @@ data/reports/
 .DS_Store
 Thumbs.db
 .ipynb_checkpoints/
+data/features.csv.gz
