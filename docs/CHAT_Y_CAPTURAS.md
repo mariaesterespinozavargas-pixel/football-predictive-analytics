@@ -118,6 +118,8 @@ acotadas:
    | `clasificacion` | Puesto, puntos y diferencia de goles en la tabla |
    | `ultimo_analisis` | La predicción del análisis en pantalla o del último guardado |
    | `factores` | Qué factores movieron más esa predicción |
+   | `metricas` | Qué significa una métrica (Log-Loss, Brier, RPS, ECE, calibración, acierto, confianza...) y cuánto da en este proyecto, leído de `reports/` |
+   | `cuota_justa` | Pasa el 1X2 del análisis a cuotas: justa (1 / probabilidad) y prudente (1 / extremo bajo del rango del 90 %) |
 
 2. **Redactar** la respuesta con el JSON que devolvió la consulta.
 
@@ -139,6 +141,14 @@ buscan en el texto con los nombres y alias de la base, más algunos
 apodos ("Barça", "Atleti", "City"). "Como" también es un equipo
 italiano: solo se toma como tal si va con artículo ("al Como"). Arriba
 del chat hay preguntas de ejemplo con los equipos del partido.
+
+**Cuotas.** La consulta `cuota_justa` es una herramienta para comparar
+el modelo con el mercado en la misma escala, no un consejo de apuesta.
+Por eso la respuesta siempre dice dos cosas: que en los partidos de
+prueba las casas de apuestas predicen mejor que el modelo sin cuotas
+(Log-Loss 1,0024 contra 1,0113), así que una diferencia con su cuota
+suele ser un error del modelo, y que apostar es solo para mayores de 18
+años. La IA tiene prohibido decir que conviene apostar o cuánto.
 
 Para cambiar de proveedor (por ejemplo, a Groq) basta escribir una clase
 con los métodos `texto` y `json` en `src/llm.py` y agregarla a

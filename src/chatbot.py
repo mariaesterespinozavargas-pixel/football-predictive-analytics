@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import re
 from datetime import date as Date
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -35,6 +36,19 @@ from src.seasons import season_for_date
 from src.team_names import normalize
 
 CONSULTAS: dict[str, dict] = {
+    "metricas": {
+        "descripcion": "Qué significa una métrica o un concepto del modelo (Log-Loss, Brier, RPS, ECE, "
+                       "calibración, acierto, confianza, goles esperados, Elo, Dixon-Coles, Monte Carlo, rango "
+                       "del 90 %, cuota justa) y cuánto da en este proyecto.",
+        "argumentos": {"metrica": "log_loss, brier, rps, ece, calibracion, acierto, confianza, goles_esperados, "
+                                  "elo, dixon_coles, monte_carlo, rango_90, cuota_justa o todas"},
+    },
+    "cuota_justa": {
+        "descripcion": "Convierte las probabilidades del análisis en cuotas: la cuota justa (1 / probabilidad) "
+                       "y una cuota prudente que usa el extremo pesimista del rango del 90 %. Sin equipos, la "
+                       "del análisis que se está mirando.",
+        "argumentos": {"equipo": "opcional", "rival": "opcional"},
+    },
     "forma": {
         "descripcion": "Últimos partidos de un equipo (todas las competiciones): resultados, puntos y goles.",
         "argumentos": {"equipo": "nombre del equipo", "partidos": "5 o 10 (por defecto 5)",
@@ -71,9 +85,128 @@ CONSULTAS: dict[str, dict] = {
 
 AYUDA = ("Puedo responder con los datos de la base sobre: la forma reciente de un equipo, sus promedios de la "
          "temporada (puntos, goles y córners, de local o de visitante), sus goleadores, el historial entre dos "
-         "equipos, su puesto en la tabla, la predicción de un partido analizado y los factores que la explican.")
+         "equipos, su puesto en la tabla, la predicción de un partido analizado y los factores que la explican. "
+         "También explico las métricas del modelo (Log-Loss, Brier, calibración...) y paso las probabilidades "
+         "de un análisis a cuotas justas.")
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# Explicaciones de las métricas y conceptos. Los números del proyecto se leen
+# de reports/ (los escribe scripts/train_models.py), nunca se escriben aquí.
+GLOSARIO: dict[str, dict] = {
+    "log_loss": {
+        "nombre": "Log-Loss",
+        "que_es": "Mide qué probabilidad le había dado el modelo a lo que de verdad pasó. Si dio 60 % al "
+                  "ganador, suma -ln(0,60) = 0,51; si dio 10 %, suma 2,30. Se promedia en todos los partidos.",
+        "como_leerla": "Más bajo es mejor. Castiga mucho estar muy seguro y fallar. Dar 33 % a todo da 1,099.",
+        "por_que_importa": "Es la métrica principal del proyecto porque premia probabilidades honestas, no "
+                           "solo acertar el favorito.",
+    },
+    "brier": {
+        "nombre": "Brier",
+        "que_es": "Error al cuadrado entre las tres probabilidades y lo que pasó (1 para el resultado real, 0 "
+                  "para los otros).",
+        "como_leerla": "Más bajo es mejor, entre 0 y 2. Castiga los errores grandes menos que el Log-Loss.",
+        "por_que_importa": "Confirma lo que dice el Log-Loss con otra forma de medir.",
+    },
+    "rps": {
+        "nombre": "RPS (Ranked Probability Score)",
+        "que_es": "Como el Brier, pero sabe que el empate está en medio: predecir empate cuando gana el local "
+                  "es un error menor que predecir victoria visitante.",
+        "como_leerla": "Más bajo es mejor. Es la métrica clásica en estudios de fútbol.",
+        "por_que_importa": "Respeta el orden natural local > empate > visitante.",
+    },
+    "ece": {
+        "nombre": "ECE (error de calibración esperado)",
+        "que_es": "Se agrupan los partidos según la probabilidad que dio el modelo al favorito (por ejemplo, "
+                  "todos los de 60-70 %) y se compara con cuántas veces ganó de verdad. El ECE es la "
+                  "diferencia media.",
+        "como_leerla": "Más bajo es mejor. 0,01 significa que se equivoca en un punto porcentual de media.",
+        "por_que_importa": "Dice si un 70 % del modelo significa de verdad 7 de cada 10.",
+    },
+    "calibracion": {
+        "nombre": "Calibración",
+        "que_es": "Que las probabilidades digan la verdad: de todos los partidos en que el modelo da 70 %, el "
+                  "favorito debería ganar cerca del 70 %.",
+        "como_leerla": "En el gráfico de calibración, los puntos deben caer sobre la diagonal.",
+        "por_que_importa": "Se probaron temperatura, vector scaling e isotónica; ninguna mejoró, porque los "
+                           "modelos ya salían calibrados.",
+    },
+    "acierto": {
+        "nombre": "Acierto",
+        "que_es": "Porcentaje de partidos en que el resultado más probable según el modelo fue el que pasó.",
+        "como_leerla": "Más alto es mejor, pero en el 1X2 ni las casas de apuestas pasan del 51 %, porque hay "
+                       "tres resultados y el fútbol tiene mucho azar.",
+        "por_que_importa": "Es fácil de entender, pero no dice si las probabilidades son buenas; por eso la "
+                           "métrica principal es el Log-Loss.",
+    },
+    "confianza": {
+        "nombre": "Confianza",
+        "que_es": "Depende de la probabilidad del favorito: alta con 60 % o más, media entre 45 y 60 %, baja "
+                  "por debajo de 45 %.",
+        "como_leerla": "Cada nivel trae cuántas veces ganó el favorito en los partidos de prueba.",
+        "por_que_importa": "Convierte un porcentaje en algo concreto: qué tan seguido sale bien.",
+    },
+    "goles_esperados": {
+        "nombre": "Goles esperados",
+        "que_es": "Cuántos goles se espera que marque cada equipo en promedio, según el modelo de goles "
+                  "(XGBoost con distribución de Poisson).",
+        "como_leerla": "No es un marcador: 1,6 significa que en muchos partidos así el equipo marcaría 1,6 "
+                       "goles de media.",
+        "por_que_importa": "De ahí salen la tabla de marcadores, más/menos de 2,5 y ambos marcan.",
+    },
+    "elo": {
+        "nombre": "Elo",
+        "que_es": "Un puntaje de fuerza de cada equipo que sube cuando gana y baja cuando pierde; sube más si "
+                  "le gana a un rival fuerte.",
+        "como_leerla": "La diferencia de Elo entre los dos equipos es una de las variables más usadas por los "
+                       "modelos.",
+        "por_que_importa": "Resume años de resultados en un solo número.",
+    },
+    "dixon_coles": {
+        "nombre": "Dixon-Coles",
+        "que_es": "Modelo de 1997 que estima el ataque y la defensa de cada equipo con Poisson y corrige los "
+                  "marcadores bajos (0-0, 1-0, 0-1, 1-1), que salen más de lo que dice Poisson.",
+        "como_leerla": "Da más peso a los partidos recientes.",
+        "por_que_importa": "Es uno de los cinco modelos del ensamble.",
+    },
+    "monte_carlo": {
+        "nombre": "Monte Carlo",
+        "que_es": "Se simula el partido 10.000 veces sorteando goles con los goles esperados, que además se "
+                  "mueven un poco en cada simulación.",
+        "como_leerla": "Lo que más se repite en las simulaciones es lo más probable.",
+        "por_que_importa": "De ahí salen el rango del 90 % y la probabilidad de sorpresa.",
+    },
+    "rango_90": {
+        "nombre": "Rango del 90 %",
+        "que_es": "Entre qué valores se mueve cada probabilidad si los goles esperados cambian dentro de su "
+                  "margen de error.",
+        "como_leerla": "Si el local tiene 55 % con rango 49-61 %, el modelo no puede afinar más que eso.",
+        "por_que_importa": "Muestra la incertidumbre en lugar de esconderla.",
+    },
+    "cuota_justa": {
+        "nombre": "Cuota justa",
+        "que_es": "La cuota decimal que corresponde a una probabilidad: 1 dividido por la probabilidad. Un "
+                  "50 % equivale a cuota 2,00.",
+        "como_leerla": "Las casas pagan menos que la cuota justa porque se quedan con un margen (en la base, "
+                       "las cuotas suman cerca de 106-107 % en vez de 100 %).",
+        "por_que_importa": "Permite comparar el modelo con el mercado en la misma escala.",
+    },
+}
+
+ALIAS_METRICA = {
+    "log loss": "log_loss", "logloss": "log_loss", "log-loss": "log_loss", "perdida logaritmica": "log_loss",
+    "entropia cruzada": "log_loss", "brier": "brier", "rps": "rps", "ranked probability": "rps",
+    "ece": "ece", "error de calibracion": "ece", "calibracion": "calibracion", "calibrad": "calibracion",
+    "acierto": "acierto", "precision": "acierto", "accuracy": "acierto", "confianza": "confianza",
+    "goles esperados": "goles_esperados", "xg": "goles_esperados", "elo": "elo", "dixon": "dixon_coles",
+    "monte carlo": "monte_carlo", "simulacion": "monte_carlo", "rango": "rango_90", "intervalo": "rango_90",
+    "cuota justa": "cuota_justa",
+}
 
 EJEMPLOS = [
+    "¿Qué es el Log-Loss?",
+    "¿Cuál sería una cuota justa para este partido?",
     "¿Cómo viene el Arsenal en los últimos 5 partidos?",
     "¿Cuántos córners promedia el Atlético de local esta temporada?",
     "Historial entre Real Madrid y Barcelona",
@@ -104,6 +237,10 @@ NO_EQUIPO = {
 }
 
 PALABRAS = {
+    "cuota_justa": ("cuota", "cuotas", "apuesta", "apuestas", "apostar", "momio", "value bet", "valor esperado"),
+    "metricas": ("metrica", "metricas", "log loss", "logloss", "log-loss", "brier", " rps ", " ece ",
+                 "calibracion", "calibrad", "que tan bueno", "que tan preciso", "precision del modelo",
+                 "acierto del modelo", "que significa", "que es el ", "que es la ", "que significan", "explicame las", "explica las"),
     "factores": ("por que", "porque", "factor", "explica", "influye", "influyo", "razon", "motivo", "favorito",
                  "mas opciones", "menos opciones"),
     "ultimo_analisis": ("analisis", "prediccion", "probabilidad", "pronostico", "quien gana", "resultado probable",
@@ -128,7 +265,7 @@ Análisis que la persona está mirando ahora: {contexto}
 
 Devuelve solo JSON con esta forma:
 {{"consulta": "<nombre o ninguna>", "equipo": "<texto o null>", "rival": "<texto o null>",
-  "condicion": "todos|local|visitante", "partidos": 5}}
+  "condicion": "todos|local|visitante", "partidos": 5, "metrica": "<solo para metricas>"}}
 
 - Escribe los equipos como los escribió la persona (por ejemplo "Atlético", "Barça").
 - Si la pregunta habla del local o del visitante del análisis que está mirando, usa ese equipo.
@@ -139,7 +276,8 @@ datos del JSON. Reglas:
 - No agregues ningún número, fecha, nombre o dato que no esté en el JSON.
 - Si el JSON dice que falta información ("sin_datos"), dilo con esas palabras y no completes.
 - Escribe los decimales con coma (1,5) y las probabilidades en porcentaje si te sirve (0,53 = 53 %).
-- Nada de apuestas ni consejos de apostar.
+- Si hablas de cuotas, explica el cálculo y repite la advertencia del JSON. Nunca digas que conviene
+  apostar ni cuánto apostar.
 
 Pregunta: {pregunta}
 
@@ -446,6 +584,90 @@ class Chatbot:
         out["analisis_id"] = int(row["id"])
         return out
 
+    def _resultados_proyecto(self) -> dict:
+        """Cifras medidas en las temporadas de prueba (reports/), si están."""
+        out: dict = {}
+        try:
+            r = pd.read_csv(ROOT / "reports" / "resultados_1x2.csv")
+            r = r[r["partidos"] == "con_cuotas"].set_index("modelo")
+            nombres = {"ensamble_sin_cuotas": "modelo_sin_cuotas", "ensamble_con_cuotas": "modelo_con_cuotas",
+                       "mercado_apertura": "casas_de_apuestas_apertura", "mercado_cierre": "casas_de_apuestas_cierre",
+                       "frecuencias_historicas": "siempre_lo_mismo"}
+            for k, v in nombres.items():
+                if k in r.index:
+                    f = r.loc[k]
+                    out[v] = {"log_loss": round(float(f["log_loss"]), 4), "brier": round(float(f["brier"]), 4),
+                              "rps": round(float(f["rps"]), 4), "acierto": round(float(f["accuracy"]), 3)}
+                    if "ece_favorito" in f:
+                        out[v]["ece"] = round(float(f["ece_favorito"]), 4)
+            out["partidos_de_prueba"] = int(r["n"].max())
+        except (OSError, KeyError, ValueError):
+            pass
+        try:
+            tramos = json.loads((ROOT / "reports" / "confianza_tramos.json").read_text(encoding="utf-8"))
+            def tramo(t: dict) -> str:
+                if t["desde"] <= 0:
+                    return f"menos de {t['hasta'] * 100:.0f} %"
+                if t["hasta"] >= 1:
+                    return f"{t['desde'] * 100:.0f} % o más"
+                return f"entre {t['desde'] * 100:.0f} y {t['hasta'] * 100:.0f} %"
+            out["confianza"] = [{"tramo": tramo(t), "partidos": t["partidos"],
+                                 "acierto": round(t["acierto"], 3)} for t in tramos]
+        except (OSError, ValueError, KeyError):
+            pass
+        return out
+
+    def _q_metricas(self, args: dict, analisis: dict | None) -> dict:
+        clave = args.get("metrica") or "todas"
+        clave = ALIAS_METRICA.get(str(clave).lower().replace("_", " "), clave)
+        res = self._resultados_proyecto()
+        if clave in GLOSARIO:
+            out = {"metrica": clave, **GLOSARIO[clave]}
+            if clave in ("log_loss", "brier", "rps", "ece", "acierto", "calibracion") and res:
+                k = "ece" if clave == "calibracion" else clave
+                out["en_este_proyecto"] = {quien: v.get(k) for quien, v in res.items()
+                                           if isinstance(v, dict) and v.get(k) is not None}
+                out["partidos_de_prueba"] = res.get("partidos_de_prueba")
+            if clave == "confianza" and res.get("confianza"):
+                out["en_este_proyecto"] = res["confianza"]
+            return out
+        return {"metrica": "todas",
+                "resumen": {k: v["nombre"] for k, v in GLOSARIO.items()},
+                "en_este_proyecto": {k: v for k, v in res.items() if k.startswith(("modelo", "casas"))},
+                "partidos_de_prueba": res.get("partidos_de_prueba")}
+
+    def _q_cuota_justa(self, args: dict, analisis: dict | None) -> dict:
+        x, err = self._analisis_para(args, analisis)
+        if err:
+            return err
+        p = x["partido"]
+        prob, rango = x["probabilidades"], x.get("rango_90") or {}
+        filas = []
+        for k, quien in (("local", p["local"]["nombre"]), ("empate", "Empate"), ("visitante", p["visitante"]["nombre"])):
+            fila = {"resultado": quien, "probabilidad": prob[k], "cuota_justa": round(1 / max(prob[k], 1e-6), 2)}
+            if rango.get(k):
+                bajo = max(float(rango[k][0]), 1e-6)
+                fila["probabilidad_pesimista"] = round(bajo, 4)
+                fila["cuota_prudente"] = round(1 / bajo, 2)
+            if x.get("cuotas_usadas"):
+                fila["probabilidad_casas"] = x["cuotas_usadas"][k]
+            filas.append(fila)
+        res = self._resultados_proyecto()
+        out = {"partido": f"{p['local']['nombre']} - {p['visitante']['nombre']}", "cuotas": filas,
+               "como_se_calcula": "La cuota justa es 1 dividido por la probabilidad del modelo. La prudente usa la "
+                                  "probabilidad más baja del rango del 90 %, así que pide más margen. Una cuota de casa por debajo de la cuota "
+                                  "justa paga menos de lo que vale ese resultado según el modelo.",
+               "advertencia": "Es un cálculo para comparar el modelo con el mercado, no una recomendación de "
+                              "apostar. Apostar es solo para mayores de 18 años."}
+        if res.get("modelo_sin_cuotas") and res.get("casas_de_apuestas_apertura"):
+            out["modelo_contra_casas"] = {
+                "log_loss_modelo_sin_cuotas": res["modelo_sin_cuotas"]["log_loss"],
+                "log_loss_casas_apertura": res["casas_de_apuestas_apertura"]["log_loss"],
+                "lectura": "En los partidos de prueba las casas de apuestas predicen mejor que el modelo sin "
+                           "cuotas, así que una diferencia con su cuota es más probable que sea error del modelo "
+                           "que una oportunidad."}
+        return out
+
     def _q_ultimo_analisis(self, args: dict, analisis: dict | None) -> dict:
         x, err = self._analisis_para(args, analisis)
         if err:
@@ -514,6 +736,13 @@ class Chatbot:
             if any(c in q for c in claves):
                 consulta = nombre
                 break
+        if consulta == "metricas":
+            args["metrica"] = next((v for k, v in ALIAS_METRICA.items()
+                                    if re.search(rf"\b{re.escape(k)}", q)), "todas")  # "elo" no en "modelo"
+            # "explícame por qué gana el local" habla del análisis, no de una métrica
+            if args["metrica"] == "todas" and re.search(r"\bpor que\b|\bporque\b", q):
+                consulta = "factores"
+                args.pop("metrica")
         if consulta is None:
             if len(ids) >= 2:
                 consulta = "historial"
@@ -549,7 +778,8 @@ class Chatbot:
         consulta = r.get("consulta")
         if consulta not in CONSULTAS:
             return None, {}
-        args = {k: r.get(k) for k in ("equipo", "rival", "condicion", "partidos") if r.get(k) not in (None, "")}
+        args = {k: r.get(k) for k in ("equipo", "rival", "condicion", "partidos", "metrica")
+                if r.get(k) not in (None, "")}
         if args.get("condicion") not in (None, "todos", "local", "visitante"):
             args.pop("condicion")
         return consulta, args
@@ -664,6 +894,50 @@ def redactar(consulta: str, d: dict) -> str:
         if d["posicion"] != 1:
             txt += f" El líder es {d['lider']} con {d['puntos_del_lider']} puntos."
         return txt + " " + d["nota"]
+    if consulta == "metricas":
+        def linea(clave: str, g: dict) -> str:
+            return f"{g['nombre']}: {g['que_es']} {g['como_leerla']}"
+        if d["metrica"] == "todas":
+            principales = [GLOSARIO[k] for k in ("log_loss", "brier", "ece", "acierto")]
+            txt = ("Para medir el modelo se usan sobre todo cuatro métricas. " +
+                   " ".join(f"{g['nombre']}: {g['que_es'].split('. ')[0].rstrip('.')}." for g in principales))
+            m, c = d["en_este_proyecto"].get("modelo_sin_cuotas"), d["en_este_proyecto"].get("casas_de_apuestas_apertura")
+            if m and c:
+                txt += (f" En {d['partidos_de_prueba']:,} partidos de prueba".replace(",", ".") +
+                        f", el modelo sin cuotas tiene Log-Loss {_n(m['log_loss'], 4)} y acierto {_pct(m['acierto'])}; "
+                        f"las casas de apuestas, {_n(c['log_loss'], 4)} y {_pct(c['acierto'])}.")
+            otros = ", ".join(v for k, v in d["resumen"].items() if k not in ("log_loss", "brier", "ece", "acierto"))
+            return txt + f" También puedo explicarte: {otros}. Pregúntame por una en concreto."
+        txt = f"{linea(d['metrica'], d)} {d['por_que_importa']}"
+        e = d.get("en_este_proyecto")
+        if isinstance(e, dict) and e:
+            nombres = {"modelo_sin_cuotas": "modelo sin cuotas", "modelo_con_cuotas": "modelo con cuotas",
+                       "casas_de_apuestas_apertura": "casas de apuestas al abrir",
+                       "casas_de_apuestas_cierre": "casas de apuestas al cierre",
+                       "siempre_lo_mismo": "predecir siempre lo mismo"}
+            fmt = (lambda v: _pct(v)) if d["metrica"] == "acierto" else (lambda v: _n(v, 4))
+            txt += " En este proyecto: " + "; ".join(f"{nombres.get(k, k)} {fmt(v)}" for k, v in e.items()) + "."
+        elif isinstance(e, list) and e:
+            txt += " En los partidos de prueba, " + "; ".join(
+                f"cuando el favorito tiene {t['tramo']}, ganó {_pct(t['acierto'])} de "
+                + f"{t['partidos']:,}".replace(",", ".")
+                for t in e) + "."
+        return txt
+    if consulta == "cuota_justa":
+        partes = []
+        for f in d["cuotas"]:
+            t = f"{f['resultado']}: {_pct(f['probabilidad'])}, cuota justa {_n(f['cuota_justa'], 2)}"
+            if f.get("cuota_prudente"):
+                t += f", cuota prudente {_n(f['cuota_prudente'], 2)}"
+            if f.get("probabilidad_casas") is not None:
+                t += f" (las casas le dan {_pct(f['probabilidad_casas'])})"
+            partes.append(t)
+        txt = f"Cuotas según el modelo para {d['partido']}. " + "; ".join(partes) + f". {d['como_se_calcula']}"
+        if d.get("modelo_contra_casas"):
+            mc = d["modelo_contra_casas"]
+            txt += (f" Ojo: en las pruebas, el modelo sin cuotas tiene Log-Loss {_n(mc['log_loss_modelo_sin_cuotas'], 4)} "
+                    f"y las casas {_n(mc['log_loss_casas_apertura'], 4)}. {mc['lectura']}")
+        return txt + " " + d["advertencia"]
     if consulta == "ultimo_analisis":
         txt = (f"Para {d['partido']} ({d['competicion']}, {d['fecha']}) el modelo da {_pct(d['probabilidad_local'])} "
                f"a {d['local']}, {_pct(d['probabilidad_empate'])} al empate y {_pct(d['probabilidad_visitante'])} a "
@@ -695,7 +969,7 @@ _NUM = re.compile(r"(?<![\w])[-+−]?\d+(?:[.,]\d+)?")
 def _variantes(x: float) -> set[str]:
     out = set()
     for v in (x, x * 100) if abs(x) <= 1 else (x,):
-        for d in (0, 1, 2):
+        for d in (0, 1, 2, 3, 4):  # 4 decimales: Log-Loss 1,0113
             s = f"{abs(v):.{d}f}"
             out.add(s.rstrip("0").rstrip(".") if "." in s else s)
         out.add(str(int(abs(v))))  # 53,3 -> "53" al truncar

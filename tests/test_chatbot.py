@@ -200,3 +200,41 @@ def test_salud_dice_que_falta_la_clave(client):
     ia = client.get("/salud").json()["ia"]
     assert ia["disponible"] is False
     assert "GEMINI_API_KEY" in ia["motivo"]
+
+
+# ---------------------------------------------------------------- métricas y cuotas
+def test_explica_una_metrica_con_las_cifras_del_proyecto(analyzer):
+    r = Chatbot(analyzer).responder("¿Qué es el Log-Loss?")
+    assert r["consulta"] == "metricas" and r["datos"]["metrica"] == "log_loss"
+    assert "Más bajo es mejor" in r["respuesta"]
+    assert "modelo sin cuotas" in r["respuesta"]  # cifra leída de reports/resultados_1x2.csv
+
+
+def test_explica_todas_las_metricas_y_la_confianza(analyzer):
+    r = Chatbot(analyzer).responder("explícame las métricas del modelo")
+    assert r["consulta"] == "metricas" and r["datos"]["metrica"] == "todas"
+    assert "Brier" in r["respuesta"] and "ECE" in r["respuesta"]
+    r = Chatbot(analyzer).responder("¿qué significa la confianza?")
+    assert r["datos"]["metrica"] == "confianza"
+
+
+def test_explica_por_que_sigue_siendo_factores(analyzer):
+    r = Chatbot(analyzer).responder("explica por qué gana el local", _analisis_de_prueba())
+    assert r["consulta"] == "factores"
+
+
+def test_cuota_justa_y_prudente_del_analisis(analyzer):
+    r = Chatbot(analyzer).responder("¿Cuál sería una cuota justa para apostar?", _analisis_de_prueba())
+    assert r["consulta"] == "cuota_justa"
+    local = r["datos"]["cuotas"][0]
+    assert local["cuota_justa"] == pytest.approx(1 / 0.5332, abs=0.01)  # 1,88
+    assert local["cuota_prudente"] == pytest.approx(1 / 0.471, abs=0.01)  # 2,12: más exigente
+    assert local["cuota_prudente"] > local["cuota_justa"]
+    assert "no una recomendación" in r["respuesta"] and "18 años" in r["respuesta"]
+    assert cifras_respaldadas(r["respuesta"], r["datos"])
+
+
+def test_cuota_sin_analisis_lo_dice(analyzer):
+    r = Chatbot(analyzer).responder("dame una cuota prudente")
+    assert r["consulta"] == "cuota_justa"
+    assert "Analiza" in r["respuesta"]

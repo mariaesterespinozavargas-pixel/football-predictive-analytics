@@ -104,6 +104,8 @@ def factores(a: dict) -> None:
 
 EJEMPLOS = [
     "¿Por qué el modelo le da más opciones a {favorito}?",
+    "¿Qué es el Log-Loss y cuánto da el modelo?",
+    "¿Cuál sería una cuota justa para este partido?",
     "¿Cómo viene {local} en los últimos 5 partidos?",
     "¿Cuántos córners promedia {local} de local esta temporada?",
     "Historial entre {local} y {visitante}",
