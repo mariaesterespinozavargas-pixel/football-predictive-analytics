@@ -6,5 +6,12 @@ SQLAlchemy>=2.0
 rapidfuzz>=3.5
 pytest>=7.4
 
+# Fase 3: modelos
+scipy>=1.11
+scikit-learn>=1.4
+xgboost>=2.0
+catboost>=1.2
+matplotlib>=3.8
+
 # Opcional: estadísticas de jugadores desde FBref (se instala aparte, ver README)
 # soccerdata>=1.8

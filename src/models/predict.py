@@ -45,6 +45,23 @@ def add_dc_columns(feats: pd.DataFrame, dc_pred: pd.DataFrame) -> pd.DataFrame:
     return feats
 
 
+def align_simulation(sim: dict, p: np.ndarray) -> dict:
+    """La simulación sale del modelo de goles; el 1X2 final, del ensamble. Se
+    centran los rangos en el 1X2 final para que la app muestre números coherentes."""
+    sim = dict(sim)
+    base = np.array([sim["p_home"], sim["p_draw"], sim["p_away"]])
+    shift = p - base
+    sim["p90_low"] = np.clip(np.array(sim["p90_low"]) + shift, 0, 1).tolist()
+    sim["p90_high"] = np.clip(np.array(sim["p90_high"]) + shift, 0, 1).tolist()
+    sim["p_home"], sim["p_draw"], sim["p_away"] = map(float, p)
+    fav = 0 if p[0] >= p[2] else 2
+    sim["upset_prob"] = float(p[2 - fav])
+    top2 = np.sort(p)[-2:]
+    margin = top2[1] - top2[0]
+    sim["confidence"] = "alta" if margin >= 0.25 else "media" if margin >= 0.10 else "baja"
+    return sim
+
+
 def predict_fixtures(bundle: dict, feats: pd.DataFrame, n_sims: int = 10_000) -> list[dict]:
     """feats: variables de uno o más partidos futuros, con las columnas de Dixon-Coles."""
     models = bundle["models"]
@@ -73,7 +90,7 @@ def predict_fixtures(bundle: dict, feats: pd.DataFrame, n_sims: int = 10_000) ->
             else:
                 members.append(models[f"{name}_{variant}"].predict_proba(row))
         p = ens["calibrator"].transform(combine(members, ens["weights"]))[0]
-        sim = simulate_match(float(lh[i]), float(la[i]), gm.rho, n_sims=n_sims)
+        sim = align_simulation(simulate_match(float(lh[i]), float(la[i]), gm.rho, n_sims=n_sims), p)
         out = {
             "model": f"ensamble_{variant}",
             "p_home": float(p[0]), "p_draw": float(p[1]), "p_away": float(p[2]),
@@ -95,3 +112,33 @@ def predict_fixtures(bundle: dict, feats: pd.DataFrame, n_sims: int = 10_000) ->
             out["corners"] = None  # sin datos de córners para esta competición
         results.append(out)
     return results
+
+
+def dixon_coles_for(engine, fixtures: pd.DataFrame) -> pd.DataFrame:
+    """Ajusta Dixon-Coles con todos los partidos anteriores a cada fecha, por país."""
+    from src.features.data import load_matches, played_mask
+    from src.models.dixon_coles import DixonColes
+
+    m = load_matches(engine)
+    played = m[played_mask(m) & ~m["competition_code"].isin(["UCL", "UEL"])]
+    out = pd.DataFrame(np.nan, index=fixtures.index, columns=["dc_lambda_home", "dc_lambda_away", "dc_rho"])
+    countries = m.drop_duplicates("competition_code").set_index("competition_code")["competition_country"]
+    for (code, d), fx in fixtures.groupby(["competition_code", "date"]):
+        if code in ("UCL", "UEL") or code not in countries.index:
+            continue
+        country = countries[code]
+        model = DixonColes().fit(played[played["competition_country"] == country], pd.Timestamp(d))
+        out.loc[fx.index] = model.predict(fx).to_numpy()
+    return out
+
+
+def predict_match(engine, competition_code: str, home_team_id: int, away_team_id: int, match_date,
+                  bundle: dict | None = None, **kwargs) -> dict:
+    """Todo el análisis de un partido futuro. kwargs pasa a fixture_features
+    (hora, campo neutral, cuotas, alineaciones, bajas...)."""
+    from src.features.build import fixture_features
+
+    bundle = bundle or load_bundle()
+    feats = fixture_features(engine, competition_code, home_team_id, away_team_id, match_date, **kwargs)
+    feats = add_dc_columns(feats, dixon_coles_for(engine, feats))
+    return predict_fixtures(bundle, feats)[0]

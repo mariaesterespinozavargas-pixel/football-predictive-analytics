@@ -116,5 +116,8 @@ class Fold:
 
 # 2024/25, 2025/26 y lo que va de 2026/27: los mismos partidos de la prueba de la Fase 2
 TEST_YEARS = (2024, 2025, 2026)
-# Para la primera temporada se descartan los partidos sin historia suficiente
-FIRST_TRAIN_DATE = pd.Timestamp(2017, 7, 1)
+# La base empieza en julio de 2005. El primer año solo sirve para que las
+# variables (forma, Elo, tabla) tengan historia; se entrena desde julio de 2006.
+# Probado: entrenar desde 2006 en vez de 2017 bajó el Log-Loss de 1,0130 a 1,0122
+# (reports/experimento_historia/).
+FIRST_TRAIN_DATE = pd.Timestamp(2006, 7, 1)

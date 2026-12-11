@@ -7,7 +7,7 @@ con cada cambio en las fuentes.
 
 ```bash
 pip install -r requirements.txt
-python scripts/update_data.py            # descarga todo (unos 12 minutos la primera vez)
+python scripts/update_data.py            # descarga todo desde 2005/06 (unos 25 minutos la primera vez)
 python scripts/update_data.py --offline  # recarga la base con lo ya descargado
 python scripts/update_data.py --rebuild  # borra la base y la crea de nuevo
 ```
@@ -27,10 +27,18 @@ cada vez.
 | FBref (soccerdata) | Goles, minutos y tiros por jugador | Bloquea descargas automáticas desde la nube (Cloudflare). Correr desde la PC. |
 | Understat | Lo mismo que FBref más xG (5 grandes ligas) | Sitio en mantenimiento el 11-dic-2026. Es el respaldo de FBref. |
 
-## Qué hay en la base (primera carga, 11-dic-2026)
+## Qué hay en la base (11-dic-2026)
 
-- 126.502 partidos de Football-Data, de julio de 2016 al 9 de diciembre de 2026.
-- 2.189 partidos de Champions (2016/17 a 2025/26) y Europa League (2020/21 a 2024/25).
+- 229.529 partidos de Football-Data, de julio de 2005 al 9 de diciembre de 2026.
+  Las ligas extra empiezan más tarde (la mayoría en 2012).
+- 2.814 partidos de Champions (desde 2011/12) y Europa League (2020/21 a 2024/25).
+- Los próximos partidos de las ligas con sus cuotas (`fixtures.csv` y
+  `new_league_fixtures.csv` de Football-Data). Se cargan como "scheduled"
+  y se completan cuando se juegan. No incluyen Champions.
+
+En la Fase 2 la base empezaba en 2016. En la Fase 3 se probó con historia
+desde 2005 y el modelo mejoró un poco (ver docs/MODELOS.md), así que ahora
+se descargan 22 temporadas por defecto.
 - Córners y tiros solo en las 22 ligas principales. En las ligas extra
   (Argentina, Brasil, MLS, etc.) solo hay resultado y cuotas.
 
@@ -39,7 +47,7 @@ cada vez.
 - **Champions 2026/27 todavía no está en openfootball.** Sin esa temporada,
   el análisis de Champions se apoya en las ligas nacionales y el Elo
   hasta que la fuente se actualice o se agregue otra.
-- Europa League falta en openfootball para 2016/17–2019/20 y 2025/26.
+- Champions falta en openfootball antes de 2011/12, y Europa League antes de 2020/21 y en 2025/26.
 - Champions 2019/20 está incompleta en la fuente (faltan los partidos de
   agosto de 2020 en Lisboa).
 - No hay córners gratis para Champions: se estiman con el promedio de liga

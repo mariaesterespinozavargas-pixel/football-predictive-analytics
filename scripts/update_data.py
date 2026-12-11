@@ -34,7 +34,8 @@ REPORT = ROOT / "data" / "reports" / "team_name_matches.csv"
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Actualiza los datos de fútbol")
-    p.add_argument("--seasons", type=int, default=11, help="temporadas hacia atrás, incluida la actual")
+    p.add_argument("--seasons", type=int, default=22,
+                   help="temporadas hacia atrás, incluida la actual (22 = desde 2005/06)")
     p.add_argument("--only", nargs="+", choices=SOURCES, help="descargar solo estas fuentes")
     p.add_argument("--leagues", nargs="+", help="códigos de liga de Football-Data (ej. E0 SP1)")
     p.add_argument("--offline", action="store_true", help="no descargar; usar la caché de data/raw")

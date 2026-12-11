@@ -6,10 +6,10 @@ código está en `src/features/`.
 
 | | |
 |---|---|
-| Partidos con variables | 128.685 (julio 2016 a diciembre 2026) |
-| Variables por partido | 173 |
-| Tiempo de cálculo | alrededor de 1 minuto |
-| Revisión de fuga de datos | 12 de 12 fechas sin diferencias (11-dic-2026) |
+| Partidos con variables | 232.336 (julio 2005 a diciembre 2026) |
+| Variables por partido | 185 (más 5 de Dixon-Coles que se agregan al entrenar) |
+| Tiempo de cálculo | alrededor de 2 minutos |
+| Revisión de fuga de datos | 12 de 12 fechas en la Fase 2 y 8 de 8 con las variables nuevas, sin diferencias (11-dic-2026) |
 
 ## Cómo generarlas
 
@@ -107,9 +107,44 @@ enfrentamientos.
 | `neutral`, `cross_border`, `travel_km` | Campo neutral, equipos de países distintos y distancia de viaje del visitante |
 | `market_p_home`, `market_p_draw`, `market_p_away` | Probabilidades que dan las cuotas, sin el margen de la casa de apuestas |
 
-Las cuotas sirven sobre todo como punto de comparación. En la Fase 3 se
-entrena un modelo con ellas y otro sin ellas, porque la app tiene que
-funcionar también cuando todavía no hay cuotas publicadas.
+Las cuotas del partido sirven sobre todo como punto de comparación. En la
+Fase 3 se entrena un modelo con ellas y otro sin ellas, porque la app
+tiene que funcionar también cuando todavía no hay cuotas publicadas.
+
+### Cómo se juega en cada liga
+
+| Variable | Qué mide |
+|---|---|
+| `league_home_rate`, `league_draw_rate` | Qué parte de los partidos de esa liga terminó en victoria local y en empate, en los últimos dos años |
+| `league_goals`, `league_home_goal_share` | Goles por partido y qué parte de ellos marca el local |
+| `league_n` | Cuántos partidos hay en esa ventana. Con menos de 50 se usan valores de todas las ligas juntas |
+
+La Ligue 2 y la Serie B tienen muchos más empates que la Bundesliga. Sin
+esto, el modelo trataría igual un partido parejo en cualquier liga.
+
+### Opinión del mercado en partidos anteriores
+
+| Variable | Qué mide |
+|---|---|
+| `mkt_rating` | Promedio exponencial (span 10) de lo que las cuotas esperaban del equipo en sus partidos anteriores: probabilidad de ganar menos probabilidad de perder, corregida por jugar de local o de visitante |
+| `mkt_last` | Lo mismo, solo del último partido |
+| `mkt_n`, `diff_mkt_rating` | Cuántos partidos con cuotas tiene (tope 10) y la diferencia entre los dos equipos |
+
+Son cuotas de partidos ya jugados, así que no hace falta que existan
+cuotas para el partido que se analiza. Resumen información que los goles
+no muestran: lesiones, un cambio de entrenador o un equipo que viene
+perdiendo por mala suerte. El código está en `src/features/market_history.py`.
+
+### Dixon-Coles
+
+| Variable | Qué mide |
+|---|---|
+| `dc_lambda_home`, `dc_lambda_away` | Goles esperados de cada equipo según Dixon-Coles, ajustado cada semana solo con partidos anteriores |
+| `dc_p_home`, `dc_p_draw`, `dc_p_away` | Las probabilidades 1X2 que salen de esos goles |
+
+No están en `features.csv.gz` porque se calculan aparte (tarda unos 15
+minutos). Se guardan en `data/dixon_coles.csv.gz` y se unen al entrenar.
+Ver docs/MODELOS.md.
 
 ### Alineación y bajas
 
@@ -185,4 +220,5 @@ julio de 2024. Las variables de cuotas no se usaron.
 
 En Log-Loss y Brier, cuanto más bajo, mejor. Las cuotas son la referencia
 más difícil de superar. Los modelos definitivos (XGBoost, Dixon-Coles y
-calibración) se entrenan en la Fase 3 con validación temporal.
+calibración) se entrenaron en la Fase 3: los resultados están en
+docs/MODELOS.md.

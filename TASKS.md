@@ -12,7 +12,7 @@ Leyenda: [x] hecho · [ ] pendiente · [!] bloqueado
 
 ## 1. Datos y ETL
 - [x] Esquema de base de datos (equipos, alias, partidos, jugadores, Elo, estadios, análisis) en `src/database.py`
-- [x] Descarga Football-Data: 126.502 partidos, 38 ligas, 2016/17 a 2026/27
+- [x] Descarga Football-Data: 229.529 partidos, 38 ligas, 2005/06 a 2026/27 (ampliado en la Fase 3)
 - [x] Descarga Champions/Europa (openfootball): 2.189 partidos. Falta UCL 2026/27 en la fuente (ver docs/DATOS.md)
 - [!] Estadísticas de jugadores: código listo (FBref vía soccerdata + respaldo Understat); falta descargar desde la PC
 - [!] Ratings Elo (ClubElo): código listo; falta descargar desde la PC
@@ -33,11 +33,19 @@ Leyenda: [x] hecho · [ ] pendiente · [!] bloqueado
 - [ ] Tabla de estadios con coordenadas (para `travel_km`); Wikidata responde desde la nube
 
 ## 3. Modelos
-- [ ] Dixon-Coles (goles), binomial negativa (córners)
-- [ ] LogReg/XGBoost 1X2 + calibración isotónica
-- [ ] Goleadores
-- [ ] Monte Carlo e incertidumbre
-- [ ] Evaluación temporal: Brier, Log-Loss, calibración, comparación con cuotas
+- [x] Validación temporal por temporadas (entrenamiento | validación | prueba), 3 temporadas de prueba
+- [x] Dixon-Coles con peso por antigüedad, ajustado cada semana por país (`src/models/dixon_coles.py`)
+- [x] Goles: XGBoost de Poisson + corrección rho; marcadores, más/menos de 2,5 y ambos marcan
+- [x] Córners: binomial negativa (media con XGBoost, dispersión estimada)
+- [x] 1X2: regresión logística, XGBoost y CatBoost en 3 versiones (solo estadísticas, sin cuotas del partido, con cuotas)
+- [x] Calibración (isotónica y temperatura, elegida con datos aparte) + ensamble ponderado
+- [x] Monte Carlo con incertidumbre del modelo (`src/models/simulate.py`)
+- [x] Goleadores (`src/models/scorers.py`): listo, falta descargar datos de jugadores desde la PC
+- [x] Evaluación: Log-Loss, Brier, RPS, calibración, acierto por confianza, por liga y contra las cuotas (docs/MODELOS.md)
+- [x] Experimento con historia desde 2005: mejora, se adopta (22 temporadas)
+- [x] Cuotas de próximos partidos (fixtures.csv de Football-Data)
+- [x] `src/models/predict.py`: predicción de un partido futuro para la app
+- [ ] Datos de jugadores (FBref/Understat) desde la PC para activar goleadores y alineación
 
 ## 4. Backend
 - [ ] FastAPI: POST /analizar, /equipos, /competiciones, /alineacion

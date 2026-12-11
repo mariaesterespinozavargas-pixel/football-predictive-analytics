@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from src.models.scores import MAX_GOALS, score_matrix
+from src.models.scores import MAX_GOALS, outcome_probs, score_matrix
 
 N_SIMS = 10_000
 
@@ -38,9 +38,9 @@ def simulate_match(lambda_home: float, lambda_away: float, rho: float = 0.0, sig
     hg, ag = np.divmod(scores, MAX_GOALS + 1)
     res = np.select([hg > ag, hg == ag], [0, 1], 2)
     probs = np.bincount(res, minlength=3) / len(res)
-    # Intervalo del 90 % de las probabilidades entre lotes (incertidumbre del modelo)
-    batch_res = res.reshape(batches, per)
-    batch_p = np.stack([(batch_res == k).mean(axis=1) for k in range(3)], axis=1)
+    # Intervalo del 90 % de las probabilidades según los goles esperados de cada lote
+    # (se calculan exactas con la tabla de marcadores para no sumar ruido del muestreo)
+    batch_p = outcome_probs(mats)
     lo, hi = np.percentile(batch_p, [5, 95], axis=0)
     fav = int(np.argmax([probs[0], probs[2]]) * 2)  # 0 = local, 2 = visitante
     underdog = 2 - fav
