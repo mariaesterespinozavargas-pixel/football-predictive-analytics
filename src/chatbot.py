@@ -43,6 +43,12 @@ CONSULTAS: dict[str, dict] = {
         "argumentos": {"metrica": "log_loss, brier, rps, ece, calibracion, acierto, confianza, goles_esperados, "
                                   "elo, dixon_coles, monte_carlo, rango_90, cuota_justa o todas"},
     },
+    "mercados": {
+        "descripcion": "Pronóstico completo de un partido analizado: quién gana, más/menos de 1,5, 2,5 y 3,5 "
+                       "goles, si ambos marcan y córners, con qué tan fiable es el modelo en cada uno. Sirve "
+                       "para «ármame una apuesta» o «¿habrá más de 2,5 goles?». Sin equipos, el análisis en pantalla.",
+        "argumentos": {"equipo": "opcional", "rival": "opcional"},
+    },
     "cuota_justa": {
         "descripcion": "Convierte las probabilidades del análisis en cuotas: la cuota justa (1 / probabilidad) "
                        "y una cuota prudente que usa el extremo pesimista del rango del 90 %. Sin equipos, la "
@@ -205,6 +211,7 @@ ALIAS_METRICA = {
 }
 
 EJEMPLOS = [
+    "Dame el pronóstico completo: ganador, goles, ambos marcan y córners",
     "¿Qué es el Log-Loss?",
     "¿Cuál sería una cuota justa para este partido?",
     "¿Cómo viene el Arsenal en los últimos 5 partidos?",
@@ -237,7 +244,11 @@ NO_EQUIPO = {
 }
 
 PALABRAS = {
-    "cuota_justa": ("cuota", "cuotas", "apuesta", "apuestas", "apostar", "momio", "value bet", "valor esperado"),
+    "mercados": ("apuesta", "apuestas", "apostar", "armame", "arma una", "combinada", "ambos marcan",
+                 "ambos equipos", "anotaran", "anotan los dos", "marcan los dos", "mas de 1", "mas de 2",
+                 "mas de 3", "menos de 1", "menos de 2", "menos de 3", "over", "under", "goles en total",
+                 "total de goles", "cuantos goles habra", "mercados", "pronostico completo"),
+    "cuota_justa": ("cuota", "cuotas", "momio", "value bet", "valor esperado"),
     "metricas": ("metrica", "metricas", "log loss", "logloss", "log-loss", "brier", " rps ", " ece ",
                  "calibracion", "calibrad", "que tan bueno", "que tan preciso", "precision del modelo",
                  "acierto del modelo", "que significa", "que es el ", "que es la ", "que significan", "explicame las", "explica las"),
@@ -636,6 +647,72 @@ class Chatbot:
                 "en_este_proyecto": {k: v for k, v in res.items() if k.startswith(("modelo", "casas"))},
                 "partidos_de_prueba": res.get("partidos_de_prueba")}
 
+    def _fiabilidad_mercados(self) -> dict:
+        """Brier del modelo frente a "no saber nada" (la frecuencia de siempre), de reports/."""
+        out: dict = {}
+        try:
+            g = json.loads((ROOT / "reports" / "mercados_goles.json").read_text(encoding="utf-8"))
+            out["mas_de_2_5"] = {"modelo": round(g["over25_brier"], 4), "sin_modelo": round(g["over25_brier_base"], 4)}
+            out["ambos_marcan"] = {"modelo": round(g["btts_brier"], 4), "sin_modelo": round(g["btts_brier_base"], 4)}
+        except (OSError, ValueError, KeyError):
+            pass
+        try:
+            det = json.loads((ROOT / "reports" / "detalles.json").read_text(encoding="utf-8"))["corners"]
+            vals = [c for c in det.values() if c]
+            out["corners_mas_de_9_5"] = {
+                "modelo": round(float(np.mean([c["brier_over95"] for c in vals])), 4),
+                "sin_modelo": round(float(np.mean([c["brier_over95_baseline"] for c in vals])), 4)}
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        for v in out.values():
+            mejora = 1 - v["modelo"] / v["sin_modelo"]
+            v["mejora"] = round(mejora, 3)
+            v["lectura"] = ("el modelo aporta algo" if mejora >= 0.02 else
+                            "el modelo apenas mejora a no saber nada" if mejora > 0 else "el modelo no aporta")
+        return out
+
+    def _q_mercados(self, args: dict, analisis: dict | None) -> dict:
+        x, err = self._analisis_para(args, analisis)
+        if err:
+            return err
+        p = x["partido"]
+        local, visita = p["local"]["nombre"], p["visitante"]["nombre"]
+        pr = x["probabilidades"]
+        fav_k = max(("local", "empate", "visitante"), key=lambda k: pr[k])
+        nombres = {"local": local, "empate": "Empate", "visitante": visita}
+        mapa = np.asarray(x["mapa_marcadores"], float)
+        total = np.add.outer(np.arange(len(mapa)), np.arange(len(mapa)))
+        # Las casillas con 3 goles o menos están todas en el mapa (0 a 5 goles), así que esto es exacto
+        menos = {k: float(mapa[total <= k].sum()) for k in (1, 2, 3)}
+        goles = {"goles_esperados_total": round(x["goles_esperados"]["local"] + x["goles_esperados"]["visitante"], 2),
+                 "mas_de_1_5": round(1 - menos[1], 4), "mas_de_2_5": x["mercados"]["mas_de_2_5_goles"],
+                 "mas_de_3_5": round(1 - menos[3], 4), "ambos_marcan": x["mercados"]["ambos_marcan"]}
+        goles.update({"menos_de_1_5": round(menos[1], 4), "menos_de_2_5": round(1 - goles["mas_de_2_5"], 4),
+                      "menos_de_3_5": round(menos[3], 4), "no_ambos_marcan": round(1 - goles["ambos_marcan"], 4),
+                      "lineas": [1.5, 2.5, 3.5]})
+        out = {"partido": f"{local} - {visita}", "local": local, "visitante": visita,
+               "ganador": {"mas_probable": nombres[fav_k], "probabilidad": pr[fav_k],
+                           "probabilidad_local": pr["local"], "probabilidad_empate": pr["empate"],
+                           "probabilidad_visitante": pr["visitante"],
+                           "local_o_empate": round(pr["local"] + pr["empate"], 4),
+                           "visitante_o_empate": round(pr["visitante"] + pr["empate"], 4)},
+               "goles": goles, "marcador_mas_probable": x["marcador_mas_probable"]["marcador"]}
+        if x.get("confianza"):
+            out["confianza"] = {k: x["confianza"].get(k) for k in ("nivel", "acierto_historico", "partidos_historicos")}
+        c = x.get("corners")
+        if c:
+            out["corners"] = {"esperados_total": c["esperados_total"], "mas_de_9_5": c["mas_de_9_5"],
+                              "menos_de_9_5": round(1 - c["mas_de_9_5"], 4), "mas_de_10_5": c["mas_de_10_5"],
+                              "lineas": [9.5, 10.5]}
+        else:
+            out["corners"] = None
+            out["sin_corners"] = "Esta competición no tiene datos de córners en la fuente."
+        out["fiabilidad"] = self._fiabilidad_mercados()
+        out["advertencia"] = ("Son las probabilidades del modelo, no una apuesta armada: ningún resultado es "
+                              "seguro y las casas de apuestas predicen mejor que este modelo. Apostar es solo "
+                              "para mayores de 18 años.")
+        return out
+
     def _q_cuota_justa(self, args: dict, analisis: dict | None) -> dict:
         x, err = self._analisis_para(args, analisis)
         if err:
@@ -736,6 +813,12 @@ class Chatbot:
             if any(c in q for c in claves):
                 consulta = nombre
                 break
+        # "¿cuántos córners habrá?" con un análisis en pantalla y sin equipo: el partido, no la temporada
+        if consulta == "temporada" and analisis and not ids and "corner" in q \
+                and not re.search(r"promedi|temporada|por partido|media\b", q):
+            consulta = "mercados"
+        if consulta == "mercados" and "cuota" in q:
+            consulta = "cuota_justa"
         if consulta == "metricas":
             args["metrica"] = next((v for k, v in ALIAS_METRICA.items()
                                     if re.search(rf"\b{re.escape(k)}", q)), "todas")  # "elo" no en "modelo"
@@ -923,6 +1006,38 @@ def redactar(consulta: str, d: dict) -> str:
                 + f"{t['partidos']:,}".replace(",", ".")
                 for t in e) + "."
         return txt
+    if consulta == "mercados":
+        g, w = d["goles"], d["ganador"]
+
+        def lado(prob: float, si: str, no: str) -> str:
+            return f"{si} ({_pct(prob)})" if prob >= 0.5 else f"{no} ({_pct(1 - prob)})"
+
+        txt = (f"Pronóstico del modelo para {d['partido']}. Ganador: lo más probable es "
+               f"{'el empate' if w['mas_probable'] == 'Empate' else w['mas_probable']} ({_pct(w['probabilidad'])}); "
+               f"{d['local']} o empate {_pct(w['local_o_empate'])}, {d['visitante']} o empate "
+               f"{_pct(w['visitante_o_empate'])}.")
+        if d.get("confianza") and d["confianza"].get("acierto_historico") is not None:
+            txt += (f" Confianza {d['confianza']['nivel']}: con esa confianza el favorito ganó "
+                    f"{_pct(d['confianza']['acierto_historico'])} de las veces en las pruebas.")
+        txt += (f" Goles (se esperan {_n(g['goles_esperados_total'], 2)} en total): "
+                f"{lado(g['mas_de_1_5'], 'más de 1,5', 'menos de 1,5')}, "
+                f"{lado(g['mas_de_2_5'], 'más de 2,5', 'menos de 2,5')}, "
+                f"{lado(g['mas_de_3_5'], 'más de 3,5', 'menos de 3,5')}. "
+                f"Ambos marcan: {'sí' if g['ambos_marcan'] >= 0.5 else 'no'} "
+                f"({_pct(max(g['ambos_marcan'], 1 - g['ambos_marcan']))}). "
+                f"Marcador más probable: {d['marcador_mas_probable']}.")
+        if d.get("corners"):
+            c = d["corners"]
+            txt += (f" Córners: se esperan {_n(c['esperados_total'])}; "
+                    f"{lado(c['mas_de_9_5'], 'más de 9,5', 'menos de 9,5')}.")
+        else:
+            txt += " " + d["sin_corners"]
+        f = d.get("fiabilidad", {})
+        notas = {"mas_de_2_5": "más/menos de 2,5", "ambos_marcan": "ambos marcan", "corners_mas_de_9_5": "córners"}
+        partes = [f"en {notas[k]} {f[k]['lectura']}" for k in notas if k in f]
+        if partes:
+            txt += " Qué tan fiable es, comparado con no saber nada: " + "; ".join(partes) + "."
+        return txt + " " + d["advertencia"]
     if consulta == "cuota_justa":
         partes = []
         for f in d["cuotas"]:

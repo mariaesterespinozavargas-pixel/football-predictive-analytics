@@ -238,3 +238,23 @@ def test_cuota_sin_analisis_lo_dice(analyzer):
     r = Chatbot(analyzer).responder("dame una cuota prudente")
     assert r["consulta"] == "cuota_justa"
     assert "Analiza" in r["respuesta"]
+
+
+def test_pronostico_completo_con_goles_ambos_marcan_y_corners(analyzer):
+    r = Chatbot(analyzer).responder("ármame una apuesta: quién gana, más de 1.5 o 2.5 goles, córners y si ambos "
+                                    "anotarán", _analisis_de_prueba())
+    assert r["consulta"] == "mercados"
+    g = r["datos"]["goles"]
+    assert 0 < g["mas_de_3_5"] < g["mas_de_2_5"] < g["mas_de_1_5"] < 1
+    assert g["mas_de_2_5"] == 0.5863 and r["datos"]["corners"]["mas_de_9_5"] == 0.5298
+    assert "más de 1,5" in r["respuesta"] and "Ambos marcan: sí" in r["respuesta"] and "Córners" in r["respuesta"]
+    assert "no una apuesta armada" in r["respuesta"] and "18 años" in r["respuesta"]
+    assert cifras_respaldadas(r["respuesta"], r["datos"])
+
+
+def test_corners_del_partido_y_de_la_temporada(analyzer):
+    bot = Chatbot(analyzer)
+    assert bot.responder("¿cuántos córners habrá?", _analisis_de_prueba())["consulta"] == "mercados"
+    assert bot.responder("¿cuántos córners promedia el Arsenal esta temporada?",
+                         _analisis_de_prueba())["consulta"] == "temporada"
+    assert bot.responder("dame la cuota de más de 2.5", _analisis_de_prueba())["consulta"] == "cuota_justa"

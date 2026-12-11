@@ -91,3 +91,5 @@ Leyenda: [x] hecho · [ ] pendiente · [!] bloqueado
 - [x] 1X2 en enteros que suman 100; confianza definida (alta ≥ 60 %, media 45-60 %, baja < 45 %) con el acierto medido; versión del modelo en cada análisis
 - [x] Reentrenado: ensamble sin cuotas 1,0113 (antes 1,0116), con cuotas 1,0018. Datos v2 en `datos-render`. 143 tests
 - [x] Chat: explica las métricas (con las cifras de reports/) y pasa el 1X2 a cuota justa y prudente, con advertencia (no es consejo de apuesta; +18). 148 tests
+- [x] Chat: pronóstico completo del partido (ganador, más/menos 1,5-2,5-3,5, ambos marcan, córners) con fiabilidad de cada mercado. 150 tests
+- [ ] Clave de Gemini: la crea un adulto en Google AI Studio y se pone en Render (pasos en docs/CHAT_Y_CAPTURAS.md)

@@ -119,6 +119,7 @@ acotadas:
    | `ultimo_analisis` | La predicción del análisis en pantalla o del último guardado |
    | `factores` | Qué factores movieron más esa predicción |
    | `metricas` | Qué significa una métrica (Log-Loss, Brier, RPS, ECE, calibración, acierto, confianza...) y cuánto da en este proyecto, leído de `reports/` |
+   | `mercados` | Pronóstico completo del análisis: ganador (y doble oportunidad), más/menos de 1,5, 2,5 y 3,5 goles, ambos marcan y córners, con qué tan fiable es el modelo en cada mercado (Brier contra no saber nada) |
    | `cuota_justa` | Pasa el 1X2 del análisis a cuotas: justa (1 / probabilidad) y prudente (1 / extremo bajo del rango del 90 %) |
 
 2. **Redactar** la respuesta con el JSON que devolvió la consulta.
@@ -141,6 +142,12 @@ buscan en el texto con los nombres y alias de la base, más algunos
 apodos ("Barça", "Atleti", "City"). "Como" también es un equipo
 italiano: solo se toma como tal si va con artículo ("al Como"). Arriba
 del chat hay preguntas de ejemplo con los equipos del partido.
+
+**Pronóstico completo.** Más/menos de 1,5 y 3,5 goles se calculan con el
+mapa de marcadores del análisis (las casillas de 3 goles o menos están
+todas, así que el cálculo es exacto). La respuesta dice en qué mercados
+el modelo aporta y en cuáles casi no: más/menos de 2,5 mejora a "no
+saber nada", pero ambos marcan y córners apenas.
 
 **Cuotas.** La consulta `cuota_justa` es una herramienta para comparar
 el modelo con el mercado en la misma escala, no un consejo de apuesta.
