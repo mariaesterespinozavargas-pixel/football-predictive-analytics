@@ -36,8 +36,14 @@ partidos del país. Si se actualiza la base, hay que reiniciar la API.
 | `GET /equipos?competicion=SP1&buscar=atletico` | Equipos de la temporada vigente; `buscar` es para el autocompletado |
 | `GET /equipos/{id}/plantilla` | Jugadores ordenados por minutos (para escribir la alineación a mano) |
 | `POST /alineacion` | Empareja nombres escritos o leídos de una captura con la plantilla real |
+| `POST /alineacion/captura` | Lee los titulares de una captura (imagen en base64) y los empareja con la plantilla |
 | `POST /analizar` | El análisis completo de un partido |
 | `GET /analisis/{id}` | Un análisis guardado |
+| `POST /chat` | Responde una pregunta con datos de la base (`{"pregunta": "...", "analisis_id": 12}`) |
+
+`/salud` también dice si hay IA configurada (`ia.disponible` y, si no, el
+motivo) y si el lector local de capturas está instalado. Cómo funcionan
+el chat y la captura: `docs/CHAT_Y_CAPTURAS.md`.
 
 ### Buscar equipos
 
@@ -130,5 +136,3 @@ la respuesta lo avisa. El experimento está en `docs/MODELOS.md`
   alineaciones. La API lo dice en `avisos`.
 - **Estadios:** la tabla está vacía, así que el estadio no se rellena solo
   y la distancia de viaje queda vacía salvo que se pasen coordenadas.
-- **Lectura de capturas:** llega en la Fase 6. La ruta `/alineacion` ya
-  recibe los nombres; la captura solo será otra forma de obtenerlos.

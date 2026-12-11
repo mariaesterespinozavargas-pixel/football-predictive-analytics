@@ -175,7 +175,9 @@ class ClienteFalso:
 
     def salud(self):
         return {"estado": "ok", "partidos": 232336, "ultimo_partido": "2026-12-09", "equipos": 1250,
-                "competiciones": 40, "jugadores": 0, "modelos_listos": True, "hoy": "2026-12-11"}
+                "competiciones": 40, "jugadores": 0, "modelos_listos": True, "hoy": "2026-12-11",
+                "ia": {"disponible": False, "proveedor": None,
+                       "motivo": "Falta la clave de Gemini (variable de entorno GEMINI_API_KEY)."}}
 
     def competiciones(self):
         return COMPETICIONES
@@ -189,6 +191,12 @@ class ClienteFalso:
     def analizar(self, pedido):
         ClienteFalso.pedidos.append(pedido)
         return ClienteFalso.respuesta
+
+    def chat(self, pregunta, analisis_id=None):
+        ClienteFalso.pedidos.append({"pregunta": pregunta, "analisis_id": analisis_id})
+        return {"respuesta": "Arsenal ganó 3 de sus últimos 5 partidos.", "consulta": "forma",
+                "argumentos": {"equipo": "Arsenal"}, "datos": {"equipo": "Arsenal", "victorias": 3},
+                "metodo": "reglas", "avisos": []}
 
 
 @pytest.fixture
@@ -243,3 +251,41 @@ def test_liga_sin_corners_lo_dice(app):
     next(b for b in at.button if b.label == "Analizar partido").click().run()
     assert not at.exception
     assert any("no tiene datos de córners" in m.value for m in at.markdown)
+
+
+# ---------------------------------------------------------------- Fase 6
+def test_chat_pregunta_y_muestra_los_datos(app):
+    at = _armar_partido(app)
+    next(b for b in at.button if b.label == "Analizar partido").click().run()
+    textos = " ".join(c.value for c in at.caption)
+    assert "GEMINI_API_KEY" in textos  # dice por qué no hay IA
+    at.chat_input[0].set_value("¿Cómo viene el Arsenal?").run()
+    assert not at.exception
+    assert ClienteFalso.pedidos[-1]["pregunta"] == "¿Cómo viene el Arsenal?"
+    assert len(at.chat_message) == 2
+    assert "ganó 3" in at.chat_message[1].markdown[0].value
+    assert any('"victorias": 3' in c.value for c in at.code)  # los datos usados, a la vista
+
+
+def test_cliente_envia_la_captura_en_base64():
+    enviado = {}
+
+    class Falso:
+        def post(self, ruta, json=None, **k):
+            enviado.update(ruta=ruta, cuerpo=json)
+            return httpx.Response(200, json={"ok": True})
+
+    Cliente(http=Falso()).captura(1, 2, b"\x89PNG", "image/png", date(2026, 12, 20))
+    assert enviado["ruta"] == "/alineacion/captura"
+    assert enviado["cuerpo"]["imagen_base64"] == "iVBORw=="
+    assert enviado["cuerpo"]["fecha"] == "2026-12-20"
+
+
+def test_tabla_de_revision_marca_dudosos():
+    from frontend.secciones.formulario import tabla_revision
+
+    t = tabla_revision({"jugadores": [
+        {"escrito": "Saka", "jugador": "Bukayo Saka", "coincidencia": 95, "dudoso": False},
+        {"escrito": "Zzz", "jugador": None, "coincidencia": None, "dudoso": True}]})
+    assert list(t["Revisar"]) == ["", "⚠"]
+    assert list(t["En la plantilla"]) == ["Bukayo Saka", "—"]

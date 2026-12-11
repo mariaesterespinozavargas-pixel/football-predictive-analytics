@@ -24,3 +24,8 @@ httpx>=0.27  # lo usa el cliente de pruebas de FastAPI
 # Fase 5: interfaz
 streamlit>=1.50
 plotly>=5.22
+
+# Fase 6: chat y lectura de capturas
+google-genai>=1.0   # Gemini (solo se usa si existe GEMINI_API_KEY)
+pillow>=10.1
+# El lector local de capturas (EasyOCR) va aparte: requirements-ocr.txt

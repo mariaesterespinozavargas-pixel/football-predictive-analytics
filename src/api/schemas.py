@@ -118,6 +118,14 @@ class Salud(BaseModel):
     jugadores: int
     modelos_listos: bool
     hoy: str
+    ia: "EstadoIA | None" = None
+    lector_capturas_local: bool = False
+
+
+class EstadoIA(BaseModel):
+    disponible: bool
+    proveedor: str | None
+    motivo: str | None = Field(None, description="Por qué no hay IA, si no la hay")
 
 
 # ---------------------------------------------------------------- respuesta de /analizar
@@ -295,3 +303,32 @@ class Analisis(BaseModel):
     avisos: list[str]
     modelos_entrenados_hasta: str
     creado: str | None = None
+
+
+# ------------------------------------------------------------------ Fase 6
+class CapturaPedido(BaseModel):
+    equipo_local_id: int
+    equipo_visitante_id: int
+    fecha: date | None = None
+    imagen_base64: str = Field(min_length=10, description="La captura en base64 (PNG, JPG o WEBP, hasta 8 MB)")
+    tipo: str = Field("image/png", pattern=r"^image/(png|jpeg|jpg|webp)$")
+
+
+class CapturaLeida(BaseModel):
+    metodo: str = Field(description="gemini u ocr")
+    avisos: list[str]
+    alineacion: Alineacion
+
+
+class ChatPedido(BaseModel):
+    pregunta: str = Field(min_length=1, max_length=500)
+    analisis_id: int | None = Field(None, description="Análisis que se está mirando (para «¿por qué...?»)")
+
+
+class ChatRespuesta(BaseModel):
+    respuesta: str
+    consulta: str | None = Field(description="Consulta a la base que se usó")
+    argumentos: dict
+    datos: dict = Field(description="Los datos exactos de los que sale la respuesta")
+    metodo: str = Field(description="gemini o reglas (palabras clave)")
+    avisos: list[str]

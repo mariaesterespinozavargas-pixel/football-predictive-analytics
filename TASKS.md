@@ -8,7 +8,7 @@ Leyenda: [x] hecho · [ ] pendiente · [!] bloqueado
 - [x] Repo creado y contexto subido (CLAUDE.md, TASKS.md)
 - [x] Acceso de red: football-data.co.uk y raw.githubusercontent.com funcionan (11-dic)
 - [!] fbref.com bloquea robots (Cloudflare); api.clubelo.com no responde; understat.com en mantenimiento → correr esas descargas desde la PC
-- [ ] Clave GEMINI_API_KEY (la crean los padres de Ester; se necesita en la fase 6)
+- [ ] Clave GEMINI_API_KEY (la crean los padres de Ester). La app ya funciona sin ella; cuando exista, basta `setx GEMINI_API_KEY "..."` (ver docs/CHAT_Y_CAPTURAS.md)
 
 ## 1. Datos y ETL
 - [x] Esquema de base de datos (equipos, alias, partidos, jugadores, Elo, estadios, análisis) en `src/database.py`
@@ -64,8 +64,12 @@ Leyenda: [x] hecho · [ ] pendiente · [!] bloqueado
 - [ ] Goleadores reales: falta descargar FBref desde la PC (la pestaña lo dice)
 
 ## 6. Alineación por captura y chatbot
-- [ ] Lectura de captura (Gemini; respaldo EasyOCR) + tabla de revisión
-- [ ] Chatbot con consultas a la base
+- [x] Lectura de captura (`src/lineup_ocr.py`, POST /alineacion/captura): Gemini; respaldo EasyOCR + rapidfuzz (reparto por posición, corte en "Suplentes", aviso si la captura es de otro partido) + tabla de revisión en la interfaz
+- [x] EasyOCR opcional (`requirements-ocr.txt`, no cabe en Render free). Probado con capturas dibujadas: 21 de 22 nombres en una cancha apretada
+- [x] Chatbot (`src/chatbot.py`, POST /chat, pestaña Chat): 7 consultas fijas a la base (forma, temporada con córners, goleadores, historial, tabla, último análisis, factores); la IA elige y redacta, Python calcula; se descarta cualquier respuesta con una cifra que no esté en los datos
+- [x] Sin clave: palabras clave + plantillas + preguntas de ejemplo. Proveedor cambiable en `src/llm.py`
+- [x] Documentación: docs/CHAT_Y_CAPTURAS.md. 40 tests nuevos (124 en total), Gemini simulado
+- [ ] Probar con la clave real de Gemini cuando exista (modelo por defecto `gemini-3.5-flash-lite`, cambiable con GEMINI_MODEL)
 
 ## 7. Portafolio y despliegue
 - [ ] README con capturas, explicación matemática y resultados de evaluación

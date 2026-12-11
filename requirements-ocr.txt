@@ -1,0 +1,4 @@
+# Lector local de capturas (respaldo cuando no hay clave de Gemini).
+# Pesa mucho porque usa PyTorch; por eso no está en requirements.txt.
+# En Windows: pip install -r requirements-ocr.txt
+easyocr>=1.7

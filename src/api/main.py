@@ -10,11 +10,15 @@ Rutas:
     GET  /equipos               equipos de la temporada vigente (con búsqueda)
     GET  /equipos/{id}/plantilla  jugadores ordenados por minutos
     POST /alineacion            empareja nombres escritos con la plantilla
+    POST /alineacion/captura    lee los titulares de una captura (Gemini u OCR)
     POST /analizar              análisis completo de un partido
     GET  /analisis/{id}         un análisis guardado
+    POST /chat                  responde preguntas con datos de la base
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import os
 from contextlib import asynccontextmanager
 from datetime import date
@@ -22,10 +26,14 @@ from datetime import date
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 
+from src import lineup_ocr, llm
 from src.api import schemas
 from src.api.service import AnalysisError, Analyzer
+from src.chatbot import Chatbot
+from src.team_names import normalize
 
 _analyzer: Analyzer | None = None
+_chatbot: Chatbot | None = None
 
 
 def get_analyzer() -> Analyzer:
@@ -33,6 +41,21 @@ def get_analyzer() -> Analyzer:
     if _analyzer is None:
         _analyzer = Analyzer()
     return _analyzer
+
+
+def get_llm() -> llm.ProveedorLLM | None:
+    """La IA configurada en las variables de entorno, o None. Las pruebas la reemplazan."""
+    try:
+        return llm.proveedor_desde_entorno()
+    except llm.LLMError:
+        return None
+
+
+def get_chatbot(a: Analyzer = Depends(get_analyzer)) -> Chatbot:
+    global _chatbot
+    if _chatbot is None or _chatbot.a is not a:
+        _chatbot = Chatbot(a, get_llm())
+    return _chatbot
 
 
 @asynccontextmanager
@@ -47,7 +70,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Fútbol Predictivo ML",
     description="Probabilidades de un partido de fútbol con modelos entrenados en más de 230.000 partidos.",
-    version="0.4.0",
+    version="0.6.0",
     lifespan=lifespan,
 )
 
@@ -59,7 +82,7 @@ async def _analysis_error(request: Request, exc: AnalysisError):
 
 @app.get("/salud", response_model=schemas.Salud, tags=["general"])
 def salud(a: Analyzer = Depends(get_analyzer)):
-    return a.health()
+    return a.health() | {"ia": llm.estado_ia(), "lector_capturas_local": lineup_ocr.ocr_disponible()}
 
 
 @app.get("/competiciones", response_model=list[schemas.Competicion], tags=["catálogos"])
@@ -97,6 +120,34 @@ def alineacion(pedido: schemas.AlineacionPedido, a: Analyzer = Depends(get_analy
     }
 
 
+@app.post("/alineacion/captura", response_model=schemas.CapturaLeida, tags=["análisis"])
+def alineacion_captura(pedido: schemas.CapturaPedido, a: Analyzer = Depends(get_analyzer),
+                       ia: llm.ProveedorLLM | None = Depends(get_llm)):
+    try:
+        imagen = base64.b64decode(pedido.imagen_base64, validate=True)
+    except (binascii.Error, ValueError):
+        raise AnalysisError("La imagen no llegó bien (base64 inválido).") from None
+    nombres, plantillas = [], []
+    for tid in (pedido.equipo_local_id, pedido.equipo_visitante_id):
+        nombres.append(a.team_and_aliases(tid))
+        squad, _ = a.squad(tid, pedido.fecha)
+        plantillas.append(list(squad["name"]))
+    try:
+        propios = {normalize(n) for n in nombres[0] + nombres[1]}
+        otros = {k for k in a.normalized_team_names() if k not in propios}
+        leido = lineup_ocr.leer_captura(imagen, pedido.tipo, nombres[0], nombres[1], plantillas[0], plantillas[1],
+                                        proveedor=ia, otros_equipos=otros)
+    except lineup_ocr.LecturaError as e:
+        raise AnalysisError(str(e)) from e
+    return {
+        "metodo": leido["metodo"], "avisos": leido["avisos"],
+        "alineacion": {
+            "local": a.match_lineup(pedido.equipo_local_id, leido["local"], pedido.fecha),
+            "visitante": a.match_lineup(pedido.equipo_visitante_id, leido["visitante"], pedido.fecha),
+        },
+    }
+
+
 @app.post("/analizar", response_model=schemas.Analisis, tags=["análisis"])
 def analizar(pedido: schemas.AnalisisPedido, a: Analyzer = Depends(get_analyzer)):
     req = pedido.model_dump()
@@ -108,3 +159,9 @@ def analizar(pedido: schemas.AnalisisPedido, a: Analyzer = Depends(get_analyzer)
 @app.get("/analisis/{analisis_id}", response_model=schemas.Analisis, tags=["análisis"])
 def analisis(analisis_id: int, a: Analyzer = Depends(get_analyzer)):
     return a.get_analysis(analisis_id)
+
+
+@app.post("/chat", response_model=schemas.ChatRespuesta, tags=["chat"])
+def chat(pedido: schemas.ChatPedido, a: Analyzer = Depends(get_analyzer), bot: Chatbot = Depends(get_chatbot)):
+    analisis = a.get_analysis(pedido.analisis_id) if pedido.analisis_id else None
+    return bot.responder(pedido.pregunta, analisis)

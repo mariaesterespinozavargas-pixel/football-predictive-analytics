@@ -39,9 +39,10 @@ Las respuestas son el mismo JSON en los dos casos.
    de campo neutral y, dentro de "Cuotas y coordenadas", se pueden poner
    las cuotas 1X2 si ya están publicadas y la ubicación del estadio para
    calcular el viaje.
-4. **Alineación (opcional).** Ya se puede subir la captura, pero la
-   lectura automática llega en la Fase 6. Mientras tanto se escriben los
-   titulares y el botón "Comprobar nombres" los compara con la plantilla.
+4. **Alineación (opcional).** Se sube la captura y "Leer captura" rellena
+   los titulares de los dos equipos, con una tabla para revisarlos (⚠ =
+   dudoso). También se pueden escribir a mano; "Comprobar nombres" los
+   compara con la plantilla. Detalle en `docs/CHAT_Y_CAPTURAS.md`.
 5. **Analizar partido.** Unos 10 segundos.
 
 ## Pestañas de resultados
@@ -52,7 +53,7 @@ Las respuestas son el mismo JSON en los dos casos.
 | Estadísticas y gráficos | Mapa de marcadores, goles totales, forma de los últimos 10, local contra visitante (cuatro periodos), córners e historial directo |
 | Jugadores | Posibles goleadores. Hoy dice que faltan los datos de FBref en lugar de inventar nombres |
 | Factores | Cuánto inclinó cada grupo de variables la predicción hacia uno u otro equipo, y el contexto (descanso, rotación, Elo, tabla, hora, viaje) |
-| Chat | Lugar reservado para la Fase 6 |
+| Chat | Preguntas sobre los datos (forma, córners, goleadores, historial, tabla, por qué). Cada respuesta muestra los datos de donde sale |
 
 ![Estadísticas](img/interfaz_estadisticas.png)
 
@@ -90,7 +91,6 @@ pulsa "Analizar partido" y revisa que salgan las cinco pestañas.
 
 ## Pendiente
 
-- Lectura de la captura y chat (Fase 6).
 - Goleadores: aparecen solos cuando se descarguen los datos de FBref
   desde la PC.
 - Estadio automático: falta la tabla de estadios.

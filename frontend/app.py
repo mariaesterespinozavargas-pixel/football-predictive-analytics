@@ -52,7 +52,7 @@ def cabecera(salud: dict | None) -> None:
     )
 
 
-def resultados(a: dict) -> None:
+def resultados(c: Cliente, a: dict, salud: dict) -> None:
     resumen.cabecera_partido(a)
     avisos = a.get("avisos") or []
     if avisos:
@@ -69,7 +69,7 @@ def resultados(a: dict) -> None:
     with t[3]:
         otras.factores(a)
     with t[4]:
-        otras.chat()
+        otras.chat(c, a, salud.get("ia"))
 
 
 def main() -> None:
@@ -108,7 +108,7 @@ def main() -> None:
             st.error(st.session_state["error"])
         a = st.session_state.get("analisis")
         if a:
-            resultados(a)
+            resultados(c, a, salud)
         elif not st.session_state.get("error"):
             st.markdown(
                 "<div class='vacio'><b>Elige un partido para empezar.</b><br>"

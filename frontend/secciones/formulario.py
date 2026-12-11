@@ -60,14 +60,54 @@ def _elegir_equipo(cliente: Cliente, rotulo: str, clave: str, competicion: str,
     return equipo
 
 
+def _leer_captura(cliente: Cliente, local: dict, visitante: dict, fecha: date) -> None:
+    """Callback del botón: lee la captura y rellena los cuadros de texto antes de dibujarlos."""
+    archivo = st.session_state.get("captura")
+    if archivo is None:
+        return
+    try:
+        res = cliente.captura(local["id"], visitante["id"], archivo.getvalue(), archivo.type or "image/png", fecha)
+    except ApiError as e:
+        st.session_state["captura_leida"] = {"error": e.mensaje, "equipos": (local["id"], visitante["id"])}
+        return
+    xi = res["alineacion"]
+    st.session_state["xi_local"] = "\n".join(j["escrito"] for j in xi["local"]["jugadores"])
+    st.session_state["xi_visitante"] = "\n".join(j["escrito"] for j in xi["visitante"]["jugadores"])
+    st.session_state["captura_leida"] = res | {"equipos": (local["id"], visitante["id"])}
+
+
+def tabla_revision(info: dict) -> pd.DataFrame:
+    return pd.DataFrame([{"Leído": j["escrito"], "En la plantilla": j["jugador"] or "—",
+                          "Coincidencia": j["coincidencia"], "Revisar": "⚠" if j["dudoso"] else ""}
+                         for j in info["jugadores"]])
+
+
 def _alineacion(cliente: Cliente, local: dict, visitante: dict, fecha: date) -> tuple[list[str], list[str]]:
     st.file_uploader(
         "Captura de la alineación", type=["png", "jpg", "jpeg", "webp"], key="captura",
-        help="La lectura automática de la imagen llega en la siguiente fase. Mientras tanto, escribe los nombres.",
+        help="Una captura de Google (o de otra web) con los titulares de los dos equipos.",
     )
     if st.session_state.get("captura") is not None:
         st.image(st.session_state["captura"], width=320)
-        st.caption("La lectura automática de capturas todavía no está lista. Copia los nombres abajo.")
+        st.button("Leer captura", key="leer_captura", on_click=_leer_captura,
+                  args=(cliente, local, visitante, fecha))
+    leida = st.session_state.get("captura_leida")
+    if leida and leida.get("equipos") == (local["id"], visitante["id"]):
+        if "error" in leida:
+            st.error(leida["error"])
+        else:
+            metodo = "Gemini" if leida["metodo"] == "gemini" else "el lector local (EasyOCR)"
+            st.caption(f"Leída con {metodo}. Revisa los nombres y corrígelos abajo si hace falta; "
+                       "los marcados con ⚠ son dudosos.")
+            for aviso in leida["avisos"]:
+                st.caption(aviso)
+            c1, c2 = st.columns(2)
+            for col, lado in ((c1, "local"), (c2, "visitante")):
+                info = leida["alineacion"][lado]
+                if info["aviso"]:
+                    col.caption(info["aviso"])
+                if info["jugadores"]:
+                    col.dataframe(tabla_revision(info), hide_index=True, width="stretch")
 
     c1, c2 = st.columns(2)
     texto_l = c1.text_area(f"Titulares de {local['nombre']}", key="xi_local", height=170,

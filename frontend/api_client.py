@@ -13,6 +13,7 @@ En los dos casos las respuestas son el mismo JSON.
 """
 from __future__ import annotations
 
+import base64
 import os
 from datetime import date
 from typing import Any
@@ -115,3 +116,14 @@ class Cliente:
 
     def analisis(self, analisis_id: int) -> dict:
         return self._pedir("get", f"/analisis/{analisis_id}")
+
+    def captura(self, local_id: int, visitante_id: int, imagen: bytes, tipo: str = "image/png",
+                fecha: date | None = None) -> dict:
+        cuerpo = {"equipo_local_id": local_id, "equipo_visitante_id": visitante_id, "tipo": tipo,
+                  "imagen_base64": base64.b64encode(imagen).decode("ascii")}
+        if fecha:
+            cuerpo["fecha"] = fecha.isoformat()
+        return self._pedir("post", "/alineacion/captura", json=cuerpo)
+
+    def chat(self, pregunta: str, analisis_id: int | None = None) -> dict:
+        return self._pedir("post", "/chat", json={"pregunta": pregunta, "analisis_id": analisis_id})

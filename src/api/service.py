@@ -186,6 +186,16 @@ class Analyzer:
             raise AnalysisError(f"No existe el equipo con id {team_id}.", status=404)
         return hit.iloc[0]
 
+    def team_and_aliases(self, team_id: int) -> list[str]:
+        """Nombre del equipo seguido de sus otros nombres (para reconocerlo en una captura)."""
+        name = self._team(team_id)["name"]
+        others = sorted({a for a in self.aliases.loc[self.aliases["team_id"] == team_id, "alias"] if a != name})
+        return [name, *others]
+
+    def normalized_team_names(self) -> set[str]:
+        """Todos los nombres y alias de equipos, normalizados."""
+        return {n for names in self._search_index.values() for n in names}
+
     # --------------------------------------------------------- jugadores
     def squad(self, team_id: int, match_date: Date | None = None) -> tuple[pd.DataFrame, str | None]:
         """Plantilla del equipo ordenada por minutos (temporada del partido o la anterior)."""

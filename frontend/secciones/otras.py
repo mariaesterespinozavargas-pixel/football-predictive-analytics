@@ -1,11 +1,14 @@
 """Pestañas Jugadores, Factores y Chat."""
 from __future__ import annotations
 
+import json
+
 import pandas as pd
 import streamlit as st
 
 from frontend import charts
 from frontend import theme as T
+from frontend.api_client import ApiError, Cliente
 from frontend.formato import num
 
 SIN_JUGADORES = (
@@ -99,13 +102,69 @@ def factores(a: dict) -> None:
                             for k, v in filas), unsafe_allow_html=True)
 
 
-def chat() -> None:
-    st.markdown(
-        "<div class='vacio'><b>El chat llega en la siguiente fase.</b><br>"
-        "Va a responder preguntas sobre los datos de la base, por ejemplo: «¿cuántos goles hizo el Arsenal de "
-        "local esta temporada?» o «¿cómo le fue al Betis después de jugar en Europa?». Usará la capa gratuita "
-        "de Gemini y responderá solo con lo que esté en la base.</div>",
-        unsafe_allow_html=True,
-    )
-    st.chat_input("Pregunta sobre los datos…", disabled=True)
+EJEMPLOS = [
+    "¿Por qué el modelo le da más opciones a {favorito}?",
+    "¿Cómo viene {local} en los últimos 5 partidos?",
+    "¿Cuántos córners promedia {local} de local esta temporada?",
+    "Historial entre {local} y {visitante}",
+    "¿En qué puesto va {visitante}?",
+]
 
+
+def _preguntar(cliente: Cliente, pregunta: str, analisis_id: int | None) -> None:
+    historial = st.session_state.setdefault("chat", [])
+    historial.append({"rol": "user", "texto": pregunta})
+    try:
+        r = cliente.chat(pregunta, analisis_id)
+    except ApiError as e:
+        historial.append({"rol": "assistant", "texto": e.mensaje, "error": True})
+        return
+    historial.append({"rol": "assistant", "texto": r["respuesta"], "consulta": r["consulta"],
+                      "datos": r["datos"], "avisos": r["avisos"], "metodo": r["metodo"]})
+
+
+def chat(cliente: Cliente, a: dict, ia: dict | None) -> None:
+    p = a["partido"]
+    if ia and ia.get("disponible"):
+        st.caption("Pregunta lo que quieras sobre los datos. Gemini elige la consulta y redacta la respuesta, "
+                   "pero los números salen siempre de la base; puedes verlos debajo de cada respuesta.")
+    else:
+        motivo = (ia or {}).get("motivo") or "No hay IA configurada."
+        st.caption(f"{motivo} Mientras tanto el chat entiende preguntas sencillas por palabras clave "
+                   "(forma, córners, goleadores, historial, tabla, por qué). Prueba con los ejemplos.")
+
+    pr = a["probabilidades"]
+    favorito = p["local"]["nombre"] if pr["local"] >= pr["visitante"] else p["visitante"]["nombre"]
+    ejemplos = [e.format(local=p["local"]["nombre"], visitante=p["visitante"]["nombre"], favorito=favorito)
+                for e in EJEMPLOS]
+    # La conversación es de este análisis: si cambia el partido, empieza de nuevo.
+    if st.session_state.get("chat_de") != (p["local"]["id"], p["visitante"]["id"], p["fecha"]):
+        st.session_state["chat"] = []
+        st.session_state["chat_de"] = (p["local"]["id"], p["visitante"]["id"], p["fecha"])
+
+    def _ejemplo() -> None:
+        elegido = st.session_state.get("chat_ejemplo")
+        if elegido:
+            _preguntar(cliente, elegido, a.get("analisis_id"))
+        st.session_state["chat_ejemplo"] = None
+
+    st.pills("Ejemplos", ejemplos, key="chat_ejemplo", on_change=_ejemplo, label_visibility="collapsed")
+
+    for m in st.session_state.get("chat", []):
+        with st.chat_message(m["rol"]):
+            st.markdown(m["texto"])
+            for aviso in m.get("avisos") or []:
+                st.caption(aviso)
+            if m.get("datos"):
+                with st.expander("Datos usados"):
+                    st.caption(f"Consulta: {m['consulta']}")
+                    st.code(json.dumps(m["datos"], ensure_ascii=False, indent=1), language="json")
+    def _escrita() -> None:
+        texto = (st.session_state.get("chat_texto") or "").strip()
+        if texto:
+            _preguntar(cliente, texto, a.get("analisis_id"))
+
+    st.chat_input("Pregunta sobre los datos…", key="chat_texto", on_submit=_escrita)
+    if st.session_state.get("chat") and st.button("Borrar conversación", key="borrar_chat"):
+        st.session_state["chat"] = []
+        st.rerun()
