@@ -6,20 +6,23 @@ Leyenda: [x] hecho · [ ] pendiente · [!] bloqueado
 - [x] Plan v2 aprobado (docs/PLAN.md)
 - [x] Conexiones verificadas: GitHub, Supabase, Render
 - [x] Repo creado y contexto subido (CLAUDE.md, TASKS.md)
-- [!] Acceso de red a football-data.co.uk, fbref.com, api.clubelo.com (pendiente de permiso)
+- [x] Acceso de red: football-data.co.uk y raw.githubusercontent.com funcionan (11-dic)
+- [!] fbref.com bloquea robots (Cloudflare); api.clubelo.com no responde; understat.com en mantenimiento → correr esas descargas desde la PC
 - [ ] Clave GEMINI_API_KEY (la crean los padres de Ester; se necesita en la fase 6)
 
 ## 1. Datos y ETL
-- [ ] Esquema de base de datos (equipos, partidos, jugadores, estadios, análisis)
-- [ ] Descarga Football-Data (~10 temporadas, todas las ligas)
-- [ ] Descarga Champions/Europa (openfootball)
-- [ ] Estadísticas de jugadores (FBref vía soccerdata)
-- [ ] Ratings Elo (ClubElo)
-- [ ] Unificación de nombres de equipos entre fuentes
-- [ ] Script `scripts/update_data.py` + tests
+- [x] Esquema de base de datos (equipos, alias, partidos, jugadores, Elo, estadios, análisis) — `src/database.py`
+- [x] Descarga Football-Data: 126.502 partidos, 38 ligas, 2016/17–2026/27
+- [x] Descarga Champions/Europa (openfootball): 2.189 partidos. Falta UCL 2026/27 en la fuente (ver docs/DATOS.md)
+- [!] Estadísticas de jugadores: código listo (FBref vía soccerdata + respaldo Understat); falta descargar desde la PC
+- [!] Ratings Elo (ClubElo): código listo; falta descargar desde la PC
+- [x] Unificación de nombres de equipos (`src/team_names.py` + `data/reference/team_aliases.csv`)
+- [x] Script `scripts/update_data.py` + 27 tests
+- [ ] Tabla de estadios (coordenadas para viaje): pendiente, se hace con la variable estadio/viaje en la Fase 2
+- [ ] Buscar fuente para Champions 2026/27 (temporada actual)
 
 ## 2. Variables (feature engineering)
-- [ ] Detección de temporada
+- [x] Detección de temporada (`src/seasons.py`, adelantada en la Fase 1)
 - [ ] Forma 5/10, local/visitante, H2H con respaldo
 - [ ] Descanso, rotación, horario, estadio/viaje
 - [ ] Calidad de alineación y bajas

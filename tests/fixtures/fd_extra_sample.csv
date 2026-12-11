@@ -1,0 +1,4 @@
+Country,League,Season,Date,Time,Home,Away,HG,AG,Res,PSCH,PSCD,PSCA,MaxCH,MaxCD,MaxCA,AvgCH,AvgCD,AvgCA
+Argentina,Liga Profesional ,2012/2013,03/08/2012,23:00,Arsenal Sarandi,Union de Santa Fe,1,0,H,1.9,3.39,5.03,1.9,3.5,5.68,1.76,3.3,4.74
+Argentina,Liga Profesional ,2025,25/01/2025,21:00,River Plate,Platense,1,1,D,1.4,4.2,8.5,1.45,4.4,9.0,1.41,4.1,8.2
+Argentina,Liga Profesional ,2026,15/02/2026,19:00,Boca Juniors,Racing Club,,,,,,,,,,,,

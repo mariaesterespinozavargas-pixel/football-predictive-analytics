@@ -1,0 +1,10 @@
+# Fase 1: datos y ETL
+pandas>=2.1
+numpy>=1.26
+requests>=2.31
+SQLAlchemy>=2.0
+rapidfuzz>=3.5
+pytest>=7.4
+
+# Opcional: estadísticas de jugadores desde FBref (se instala aparte, ver README)
+# soccerdata>=1.8
