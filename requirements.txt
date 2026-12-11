@@ -13,5 +13,10 @@ xgboost>=2.0
 catboost>=1.2
 matplotlib>=3.8
 
+# Fase 4: API
+fastapi>=0.110
+uvicorn>=0.29
+httpx>=0.27  # lo usa el cliente de pruebas de FastAPI
+
 # Opcional: estadísticas de jugadores desde FBref (se instala aparte, ver README)
 # soccerdata>=1.8

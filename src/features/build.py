@@ -143,9 +143,14 @@ def fixture_features(
     away_lineup: list[str] | None = None,
     home_absent: list[str] | None = None,
     away_absent: list[str] | None = None,
+    matches: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
-    """Variables de un partido futuro (una fila). Lo que falta queda vacío, no se inventa."""
-    m = load_matches(engine)
+    """Variables de un partido futuro (una fila). Lo que falta queda vacío, no se inventa.
+
+    matches: la tabla de partidos ya cargada (load_matches), para no leer la
+    base en cada análisis.
+    """
+    m = load_matches(engine) if matches is None else matches
     with engine.connect() as conn:
         comp = conn.execute(text("SELECT country, level, calendar_year FROM competitions WHERE code = :c"),
                             {"c": competition_code}).one()

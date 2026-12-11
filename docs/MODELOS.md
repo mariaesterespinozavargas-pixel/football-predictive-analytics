@@ -276,6 +276,32 @@ de hoja, columnas por árbol, regularización). Todas quedaron a menos de
 más que el ajuste fino del modelo, como sugería la recomendación inicial
 del proyecto.
 
+### Partidos futuros sin "próximo partido" (Fase 4)
+
+Al armar la API apareció un problema. Varias variables miran el siguiente
+partido de cada equipo (días hasta el próximo, si es europeo, si es una
+eliminatoria). En la historia ese dato casi siempre existe: para el
+local solo falta en 594 de 232.336 partidos (por ejemplo, en la última
+fecha de una temporada).
+Pero en un partido futuro la base no tiene el siguiente, porque solo
+guarda partidos jugados. Los modelos aprendieron algo raro de ese caso
+tan poco común y le daban al local varios puntos de más.
+
+Se midió con los 5.391 partidos que los modelos no vieron (desde julio de
+2026), con el ensamble sin cuotas:
+
+| Caso | Log-Loss | Probabilidad media del local |
+|---|---|---|
+| Próximo partido conocido (como en la evaluación) | 1,0042 | 44,0 % |
+| Próximo partido desconocido (lo que pasaba en la app) | 1,0130 | 50,8 % |
+| Desconocido, con un calendario típico | 1,0045 | 43,6 % |
+
+El local ganó el 44,6 % de esos partidos. La solución es la tercera fila:
+cuando no se conoce el próximo partido se usa la mediana del entrenamiento
+(`fill_unknown_next` en `src/models/predict.py`). Queda a 0,0003 del caso
+con el dato real. En el ejemplo Arsenal-Liverpool, el local pasó de 61,8 %
+a 53,3 %. Para repetirlo: `python scripts/experimento_proximo_partido.py`.
+
 ## Cómo reproducir
 
 ```bash

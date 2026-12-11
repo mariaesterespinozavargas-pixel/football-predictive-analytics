@@ -62,6 +62,73 @@ def align_simulation(sim: dict, p: np.ndarray) -> dict:
     return sim
 
 
+NEXT_COLS = ("days_to_next", "next_european", "next_knockout", "next_known")
+
+
+def training_medians(models: dict) -> pd.Series:
+    """Mediana de cada variable en el entrenamiento.
+
+    La regresión logística ya la guardó para rellenar vacíos (SimpleImputer),
+    así que no hace falta volver a leer la tabla de entrenamiento.
+    """
+    out = {}
+    for key, m in models.items():
+        if key.startswith("logreg_"):
+            out.update(dict(zip(m.features, m.model[0].statistics_)))
+    return pd.Series(out, dtype=float)
+
+
+def fill_unknown_next(feats: pd.DataFrame, medians: pd.Series) -> list[str]:
+    """Rellena el "próximo partido" cuando no se conoce. Devuelve los lados rellenados.
+
+    En la base solo hay partidos ya jugados, así que para un partido futuro
+    casi nunca se sabe cuál es el siguiente de cada equipo. En el
+    entrenamiento eso faltaba en menos del 0,3 % de los partidos (casi
+    todos de final de temporada) y los modelos aprendieron algo raro de ese
+    caso: sin este ajuste el local ganaba hasta 8 puntos de más. Se usa un
+    calendario típico (la mediana del entrenamiento).
+    """
+    filled = []
+    for side in ("home", "away"):
+        known = feats.get(f"{side}_next_known")
+        if known is None or known.iloc[0] == 1:
+            continue
+        for c in NEXT_COLS:
+            col = f"{side}_{c}"
+            if col in medians.index:
+                feats[col] = medians[col]
+        filled.append(side)
+    return filled
+
+
+def choose_variant(models: dict, has_odds: bool) -> str:
+    return "con_cuotas" if has_odds and "ensemble_con_cuotas" in models else "sin_cuotas"
+
+
+def ensemble_probabilities(models: dict, feats: pd.DataFrame, variant: str,
+                           goal_p: np.ndarray | None = None, dc_p: np.ndarray | None = None) -> np.ndarray:
+    """1X2 final (ensamble calibrado) de las filas de feats.
+
+    goal_p y dc_p se pueden pasar ya calculados; si no, se calculan aquí.
+    """
+    ens = models[f"ensemble_{variant}"]
+    if goal_p is None:
+        gm = models["goals"]
+        lh, la = gm.expected_goals(feats)
+        goal_p = outcome_probs(score_matrix(lh, la, gm.rho))
+    if dc_p is None:
+        dc_p = feats[["dc_p_home", "dc_p_draw", "dc_p_away"]].to_numpy(float)
+    members = []
+    for name in ens["names"]:
+        if name == "goles":
+            members.append(goal_p)
+        elif name == "dixon_coles":
+            members.append(dc_p)
+        else:
+            members.append(models[f"{name}_{variant}"].predict_proba(feats))
+    return ens["calibrator"].transform(combine(members, ens["weights"]))
+
+
 def predict_fixtures(bundle: dict, feats: pd.DataFrame, n_sims: int = 10_000) -> list[dict]:
     """feats: variables de uno o más partidos futuros, con las columnas de Dixon-Coles."""
     models = bundle["models"]
@@ -78,18 +145,9 @@ def predict_fixtures(bundle: dict, feats: pd.DataFrame, n_sims: int = 10_000) ->
 
     results = []
     for i in range(len(feats)):
-        variant = "con_cuotas" if has_odds[i] and "ensemble_con_cuotas" in models else "sin_cuotas"
-        ens = models[f"ensemble_{variant}"]
+        variant = choose_variant(models, bool(has_odds[i]))
         row = feats.iloc[[i]]
-        members = []
-        for name in ens["names"]:
-            if name == "goles":
-                members.append(goal_p[[i]])
-            elif name == "dixon_coles":
-                members.append(dc_p[[i]])
-            else:
-                members.append(models[f"{name}_{variant}"].predict_proba(row))
-        p = ens["calibrator"].transform(combine(members, ens["weights"]))[0]
+        p = ensemble_probabilities(models, row, variant, goal_p[[i]], dc_p[[i]])[0]
         sim = align_simulation(simulate_match(float(lh[i]), float(la[i]), gm.rho, n_sims=n_sims), p)
         out = {
             "model": f"ensamble_{variant}",
@@ -114,12 +172,15 @@ def predict_fixtures(bundle: dict, feats: pd.DataFrame, n_sims: int = 10_000) ->
     return results
 
 
-def dixon_coles_for(engine, fixtures: pd.DataFrame) -> pd.DataFrame:
-    """Ajusta Dixon-Coles con todos los partidos anteriores a cada fecha, por país."""
+def dixon_coles_for(engine, fixtures: pd.DataFrame, matches: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Ajusta Dixon-Coles con todos los partidos anteriores a cada fecha, por país.
+
+    matches: la tabla de partidos ya cargada (la API la guarda en memoria).
+    """
     from src.features.data import load_matches, played_mask
     from src.models.dixon_coles import DixonColes
 
-    m = load_matches(engine)
+    m = load_matches(engine) if matches is None else matches
     played = m[played_mask(m) & ~m["competition_code"].isin(["UCL", "UEL"])]
     out = pd.DataFrame(np.nan, index=fixtures.index, columns=["dc_lambda_home", "dc_lambda_away", "dc_rho"])
     countries = m.drop_duplicates("competition_code").set_index("competition_code")["competition_country"]
@@ -132,13 +193,21 @@ def dixon_coles_for(engine, fixtures: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def predict_match(engine, competition_code: str, home_team_id: int, away_team_id: int, match_date,
-                  bundle: dict | None = None, **kwargs) -> dict:
-    """Todo el análisis de un partido futuro. kwargs pasa a fixture_features
-    (hora, campo neutral, cuotas, alineaciones, bajas...)."""
+def match_features(engine, competition_code: str, home_team_id: int, away_team_id: int, match_date,
+                   matches: pd.DataFrame | None = None, **kwargs) -> pd.DataFrame:
+    """Variables del partido con las columnas de Dixon-Coles ya puestas."""
     from src.features.build import fixture_features
 
+    feats = fixture_features(engine, competition_code, home_team_id, away_team_id, match_date,
+                             matches=matches, **kwargs)
+    return add_dc_columns(feats, dixon_coles_for(engine, feats, matches))
+
+
+def predict_match(engine, competition_code: str, home_team_id: int, away_team_id: int, match_date,
+                  bundle: dict | None = None, matches: pd.DataFrame | None = None, **kwargs) -> dict:
+    """Todo el análisis de un partido futuro. kwargs pasa a fixture_features
+    (hora, campo neutral, cuotas, alineaciones, bajas...)."""
     bundle = bundle or load_bundle()
-    feats = fixture_features(engine, competition_code, home_team_id, away_team_id, match_date, **kwargs)
-    feats = add_dc_columns(feats, dixon_coles_for(engine, feats))
+    feats = match_features(engine, competition_code, home_team_id, away_team_id, match_date, matches, **kwargs)
+    fill_unknown_next(feats, training_medians(bundle["models"]))
     return predict_fixtures(bundle, feats)[0]

@@ -48,7 +48,12 @@ Leyenda: [x] hecho · [ ] pendiente · [!] bloqueado
 - [ ] Datos de jugadores (FBref/Understat) desde la PC para activar goleadores y alineación
 
 ## 4. Backend
-- [ ] FastAPI: POST /analizar, /equipos, /competiciones, /alineacion
+- [x] FastAPI (`src/api/`): GET /salud, /competiciones, /equipos (búsqueda con alias), /equipos/{id}/plantilla, /analisis/{id}; POST /analizar y /alineacion. Documentación: docs/API.md
+- [x] Impacto de cada factor (12 grupos, contra su valor típico) y datos para los gráficos (forma, local/visitante, H2H, mapa de marcadores)
+- [x] Los análisis se guardan en la tabla `analyses`
+- [x] Corregido: sin "próximo partido" el local salía ~7 puntos inflado; ahora se usa un calendario típico (docs/MODELOS.md, `scripts/experimento_proximo_partido.py`)
+- [x] 13 tests nuevos (67 en total)
+- [ ] Estadio automático del equipo local: falta la tabla de estadios
 
 ## 5. Interfaz
 - [ ] Streamlit: flujo de 5 pasos + pestañas de resultados
