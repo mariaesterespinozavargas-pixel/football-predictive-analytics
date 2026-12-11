@@ -7,6 +7,9 @@ llamar a reload() o reiniciar la API.
 """
 from __future__ import annotations
 
+import ctypes
+import gc
+import os
 import threading
 from datetime import date as Date
 from pathlib import Path
@@ -20,6 +23,7 @@ from sqlalchemy.engine import Engine
 from src import database as db
 from src.api import factors, stats
 from src.features.data import EUROPEAN_CODES, load_matches, played_mask
+from src.features.elo import compute_internal_elo
 from src.features.lineup import FUZZY_MIN
 from src.models.predict import (MODELS_FILE, choose_variant, fill_unknown_next, load_bundle, match_features,
                                 predict_fixtures, training_medians)
@@ -47,10 +51,25 @@ def _r(x: float, nd: int = 4) -> float:
     return round(float(x), nd)
 
 
+def _release_memory() -> None:
+    """Devuelve al sistema la memoria que quedó libre después de leer la base.
+
+    En Linux, glibc se queda con esa memoria aunque Python ya no la use; en
+    un servidor de 512 MB eso importa. En Windows o Mac no hace nada.
+    """
+    gc.collect()
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except (OSError, AttributeError):
+        pass
+
+
 class Analyzer:
     def __init__(self, engine: Engine | None = None, models_file: Path | str = MODELS_FILE,
-                 today: Date | None = None):
+                 today: Date | None = None, history_since: str | None = None):
         self.engine = engine or db.get_engine()
+        # En Render (512 MB) se cargan solo los partidos desde HISTORIA_DESDE; ver docs/DESPLIEGUE.md
+        self.history_since = history_since or os.environ.get("HISTORIA_DESDE") or None
         db.init_db(self.engine)  # crea la tabla analyses si la base es vieja
         self.models_file = Path(models_file)
         self._today = today
@@ -67,7 +86,9 @@ class Analyzer:
     def reload(self) -> None:
         """Vuelve a leer partidos, equipos y estadísticas de jugadores."""
         with self._lock:
-            self.matches = load_matches(self.engine)
+            self.matches = load_matches(self.engine, since=self.history_since)
+            # El Elo propio recorre todos los partidos: se calcula una vez y no en cada análisis.
+            self.elo_states = compute_internal_elo(self.matches)
             with self.engine.connect() as conn:
                 self.competitions = pd.read_sql(text("SELECT * FROM competitions"), conn)
                 self.teams = pd.read_sql(text("SELECT id, name, country FROM teams"), conn)
@@ -77,6 +98,7 @@ class Analyzer:
                     "s.shots, s.xg FROM player_season_stats s JOIN players p ON p.id = s.player_id"), conn)
             self.team_names = dict(zip(self.teams["id"], self.teams["name"]))
             self._search_index = self._build_search_index()
+        _release_memory()
 
     @property
     def bundle(self) -> dict:
@@ -297,6 +319,7 @@ class Analyzer:
             stadium_lon=req.get("estadio_lon"), odds=odds_t,
             home_lineup=req.get("alineacion_local"), away_lineup=req.get("alineacion_visitante"),
             home_absent=req.get("bajas_local"), away_absent=req.get("bajas_visitante"),
+            elo_states=self.elo_states, lean=True,
         )
         filled = fill_unknown_next(feats, self._medians)
         pred = predict_fixtures(bundle, feats, n_sims=int(req.get("simulaciones") or 10_000))[0]
@@ -359,6 +382,7 @@ class Analyzer:
             result["analisis_id"] = self._save(comp, hid, aid, d, req, result)
         else:
             result["analisis_id"] = None
+        _release_memory()
         return result
 
     def _warnings(self, code: str, d: pd.Timestamp, feats: pd.DataFrame, pred: dict, lineups: dict, req: dict,
@@ -421,6 +445,7 @@ class Analyzer:
         return {
             "estado": "ok",
             "partidos": int(len(played)),
+            "historia_desde": self.history_since,
             "ultimo_partido": played["date"].max().date().isoformat() if len(played) else None,
             "equipos": int(len(self.teams)),
             "competiciones": int(len(self.competitions)),

@@ -181,14 +181,18 @@ def dixon_coles_for(engine, fixtures: pd.DataFrame, matches: pd.DataFrame | None
     from src.models.dixon_coles import DixonColes
 
     m = load_matches(engine) if matches is None else matches
-    played = m[played_mask(m) & ~m["competition_code"].isin(["UCL", "UEL"])]
     out = pd.DataFrame(np.nan, index=fixtures.index, columns=["dc_lambda_home", "dc_lambda_away", "dc_rho"])
     countries = m.drop_duplicates("competition_code").set_index("competition_code")["competition_country"]
+    by_country: dict[str, pd.DataFrame] = {}
     for (code, d), fx in fixtures.groupby(["competition_code", "date"]):
         if code in ("UCL", "UEL") or code not in countries.index:
             continue
         country = countries[code]
-        model = DixonColes().fit(played[played["competition_country"] == country], pd.Timestamp(d))
+        if country not in by_country:
+            # Primero el país y después el resto de filtros: no copia la tabla entera
+            c = m[m["competition_country"] == country]
+            by_country[country] = c[played_mask(c) & ~c["competition_code"].isin(["UCL", "UEL"])]
+        model = DixonColes().fit(by_country[country], pd.Timestamp(d))
         out.loc[fx.index] = model.predict(fx).to_numpy()
     return out
 

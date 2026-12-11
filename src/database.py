@@ -200,17 +200,26 @@ data_updates = Table(
 )
 
 
+def normalize_url(url: str) -> str:
+    """Supabase y Render dan "postgres://" o "postgresql://"; aquí se usa psycopg2."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg2://" + url[len(prefix):]
+    return url
+
+
 def database_url() -> str:
     url = os.environ.get("DATABASE_URL")
     if url:
-        # Supabase/Render a veces dan "postgres://"; SQLAlchemy necesita "postgresql://"
-        return url.replace("postgres://", "postgresql://", 1)
+        return normalize_url(url)
     DEFAULT_SQLITE.parent.mkdir(parents=True, exist_ok=True)
     return f"sqlite:///{DEFAULT_SQLITE}"
 
 
 def get_engine(url: str | None = None) -> Engine:
-    return create_engine(url or database_url(), future=True)
+    url = normalize_url(url) if url else database_url()
+    # pool_pre_ping: el pooler de Supabase cierra conexiones inactivas
+    return create_engine(url, future=True, pool_pre_ping=url.startswith("postgresql"))
 
 
 def init_db(engine: Engine) -> None:

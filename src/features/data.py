@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
 EUROPEAN_CODES = {"UCL", "UEL"}
+READ_CHUNK = 20_000
 
 # Columnas mínimas de la tabla de partidos que usan las variables.
 MATCH_COLS = [
@@ -26,8 +27,13 @@ MATCH_COLS = [
 ]
 
 
-def load_matches(engine: Engine) -> pd.DataFrame:
-    """Todos los partidos con el código de la competición y el país de cada equipo."""
+def load_matches(engine: Engine, since: str | None = None) -> pd.DataFrame:
+    """Partidos con el código de la competición y el país de cada equipo.
+
+    since (AAAA-MM-DD): si se da, solo los partidos desde esa fecha. Lo usa
+    el servidor gratuito de Render, que tiene poca memoria (docs/DESPLIEGUE.md).
+    """
+    where = "WHERE m.date >= :since" if since else ""
     sql = text(
         """
         SELECT m.id AS match_id, c.code AS competition_code, c.country AS competition_country,
@@ -43,23 +49,43 @@ def load_matches(engine: Engine) -> pd.DataFrame:
         JOIN competitions c ON c.id = m.competition_id
         JOIN teams th ON th.id = m.home_team_id
         JOIN teams ta ON ta.id = m.away_team_id
-        """
+        {where}
+        ORDER BY m.date, m.id
+        """.format(where=where)
     )
-    with engine.connect() as conn:
-        df = pd.read_sql(sql, conn)
+    # Por partes y con cursor del lado del servidor: leer 230.000 filas de una
+    # vez crea millones de objetos de Python y la memoria se dispara (~250 MB extra).
+    with engine.connect().execution_options(stream_results=True) as conn:
+        parts = list(pd.read_sql(sql, conn, params={"since": since} if since else None,
+                                 chunksize=READ_CHUNK))
+    df = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=MATCH_COLS)
+    del parts
     return prepare_matches(df)
 
 
 def prepare_matches(df: pd.DataFrame) -> pd.DataFrame:
     """Tipos correctos y orden cronológico. Sirve también para datos de prueba."""
-    df = df.copy()
+    df = df.copy(deep=False)  # pandas copia los datos solo si se modifican (copy-on-write)
     for c in MATCH_COLS:
         if c not in df.columns:
             df[c] = np.nan
-    df["date"] = pd.to_datetime(df["date"])
+    # Misma unidad siempre: PostgreSQL devuelve fechas en segundos y SQLite en microsegundos,
+    # y merge_asof no mezcla unidades distintas.
+    df["date"] = pd.to_datetime(df["date"]).dt.as_unit("us")
     df["neutral"] = df["neutral"].fillna(0).astype(int)
     df["status"] = df["status"].fillna("played")
-    return df.sort_values(["date", "match_id"]).reset_index(drop=True)
+    if not _is_sorted(df):
+        df = df.sort_values(["date", "match_id"])
+    return df.reset_index(drop=True)
+
+
+def _is_sorted(df: pd.DataFrame) -> bool:
+    """¿Ya está en orden de fecha y id? (load_matches lo pide ordenado a la base)."""
+    if len(df) < 2:
+        return True
+    d = df["date"].to_numpy()
+    i = df["match_id"].to_numpy()
+    return bool(((d[1:] > d[:-1]) | ((d[1:] == d[:-1]) & (i[1:] >= i[:-1]))).all())
 
 
 def played_mask(m: pd.DataFrame) -> pd.Series:

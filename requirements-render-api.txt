@@ -1,0 +1,21 @@
+# API publicada en Render (plan gratuito). Versiones fijas: models/modelos.pkl
+# se entrenó con estas versiones de scikit-learn, XGBoost y CatBoost, y un
+# pickle puede fallar o dar otros números con versiones distintas.
+# Python 3.12 (archivo .python-version).
+numpy==2.5.5
+pandas==3.1.2
+pyarrow==26.0.1   # pandas guarda el texto con pyarrow: ocupa mucho menos memoria
+scipy==1.18.1
+scikit-learn==1.10.0
+xgboost==3.4.1
+catboost==1.2.10
+SQLAlchemy==2.1.10
+psycopg2-binary==2.9.13
+rapidfuzz==3.14.7
+requests==2.34.2
+fastapi==0.167.0
+uvicorn==0.56.0
+pydantic==2.14.4
+httpx==0.29.0
+google-genai==3.9.0
+pillow==13.0.0

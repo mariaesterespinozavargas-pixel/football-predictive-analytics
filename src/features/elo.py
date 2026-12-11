@@ -51,9 +51,14 @@ def compute_internal_elo(m: pd.DataFrame) -> pd.DataFrame:
     p = m[played_mask(m)].sort_values(["date", "match_id"])
     rating: dict[int, float] = {}
     league_teams: dict[str, set[int]] = defaultdict(set)
-    rows = []
-    for code, d, h, a, hg, ag, neu in zip(
-        p["competition_code"].values, p["date"].values, p["home_team_id"].values,
+    # Arreglos ya reservados (dos filas por partido) en vez de una lista de tuplas:
+    # con 230.000 partidos la lista ocupaba unos 120 MB.
+    n = len(p)
+    out_team = np.empty(2 * n, dtype="int64")
+    out_elo = np.empty(2 * n, dtype="float64")
+    i = 0
+    for code, h, a, hg, ag, neu in zip(
+        p["competition_code"].values, p["home_team_id"].values,
         p["away_team_id"].values, p["home_goals"].values, p["away_goals"].values,
         p["neutral"].values,
     ):
@@ -67,9 +72,10 @@ def compute_internal_elo(m: pd.DataFrame) -> pd.DataFrame:
         delta = K * goal_multiplier(hg - ag) * (res - exp)
         rating[h] += delta
         rating[a] -= delta
-        rows.append((h, d, rating[h]))
-        rows.append((a, d, rating[a]))
-    return pd.DataFrame(rows, columns=["team_id", "date", "elo"])
+        out_team[i], out_elo[i] = h, rating[h]
+        out_team[i + 1], out_elo[i + 1] = a, rating[a]
+        i += 2
+    return pd.DataFrame({"team_id": out_team, "date": np.repeat(p["date"].values, 2), "elo": out_elo})
 
 
 def _clubelo_lookup(fixtures: pd.DataFrame, team_col: str, clubelo: pd.DataFrame) -> pd.Series:
@@ -77,8 +83,8 @@ def _clubelo_lookup(fixtures: pd.DataFrame, team_col: str, clubelo: pd.DataFrame
     if clubelo is None or clubelo.empty:
         return pd.Series(np.nan, index=fixtures.index)
     ce = clubelo.copy()
-    ce["valid_from"] = pd.to_datetime(ce["valid_from"])
-    ce["valid_to"] = pd.to_datetime(ce["valid_to"])
+    ce["valid_from"] = pd.to_datetime(ce["valid_from"]).dt.as_unit("us")
+    ce["valid_to"] = pd.to_datetime(ce["valid_to"]).dt.as_unit("us")
     look = fixtures[["date", team_col]].copy()
     look["date"] = look["date"] - timedelta(days=1)
     # Último tramo que empieza antes o el mismo día de la fecha de consulta
@@ -89,8 +95,11 @@ def _clubelo_lookup(fixtures: pd.DataFrame, team_col: str, clubelo: pd.DataFrame
     return got["elo"].where(ok)
 
 
-def elo_features(fixtures: pd.DataFrame, m: pd.DataFrame, clubelo: pd.DataFrame | None = None) -> pd.DataFrame:
-    states = compute_internal_elo(m)
+def elo_features(fixtures: pd.DataFrame, m: pd.DataFrame, clubelo: pd.DataFrame | None = None,
+                 states: pd.DataFrame | None = None) -> pd.DataFrame:
+    """states: compute_internal_elo ya calculado (la API lo guarda para no repetirlo)."""
+    if states is None:
+        states = compute_internal_elo(m)
     out = pd.DataFrame(index=fixtures.index)
     internal = {}
     for side in ("home", "away"):

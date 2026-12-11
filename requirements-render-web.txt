@@ -1,0 +1,6 @@
+# Interfaz publicada en Render (plan gratuito). No carga modelos ni la base:
+# todo lo pide a la API por HTTP (variable API_URL).
+streamlit==1.68.0
+plotly==7.2.0
+pandas==3.1.2
+httpx==0.29.0

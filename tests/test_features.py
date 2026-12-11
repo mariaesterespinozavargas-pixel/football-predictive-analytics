@@ -196,3 +196,51 @@ def test_fixture_features_from_database(tmp_path):
     # Arsenal no tiene ClubElo en el archivo de prueba -> se usa el Elo propio para los dos
     assert r["elo_is_clubelo"] == 0
     assert r["home_player_data_known"] == 0  # sin datos de jugadores no se inventa nada
+
+
+# --- Modo liviano (lo que usa la API en Render) --------------------------
+
+def _two_leagues() -> pd.DataFrame:
+    """Dos ligas sin equipos en común: el modo liviano debe ignorar la otra liga."""
+    eng = synthetic_league(seed=0)
+    esp = synthetic_league(seed=1)
+    esp = esp[esp["competition_code"] == "E0"].assign(
+        competition_code="SP1", competition_country="Spain", home_country="Spain", away_country="Spain",
+        home_team_id=lambda d: d["home_team_id"] + 10, away_team_id=lambda d: d["away_team_id"] + 10,
+        match_id=lambda d: d["match_id"] + 1000)
+    return prepare_matches(pd.concat([eng, esp], ignore_index=True))
+
+
+def test_lean_mode_gives_identical_features():
+    m = _two_leagues()
+    elo = compute_internal_elo(m)
+    late = m[m["date"] >= m["date"].sort_values().unique()[-4]]
+    cols = None
+    for idx in late.index:
+        fx = m.loc[[idx]]
+        before = m[m["date"] < fx["date"].iloc[0]]
+        full = build_features(before, fx)
+        lean = build_features(before, fx, elo_states=elo, lean=True)
+        cols = cols or feature_columns(full)
+        pd.testing.assert_frame_equal(full[cols], lean[cols], check_dtype=False)
+
+
+def test_lean_views_leave_out_unrelated_league():
+    from src.features.build import lean_views
+
+    m = _two_leagues()
+    fx = m[(m["competition_code"] == "SP1")].tail(1)
+    v = lean_views(m[m["date"] < fx["date"].iloc[0]], fx)
+    assert set(v["competition"]["competition_code"]) == {"SP1"}
+    assert not v["teams"]["home_team_id"].isin(range(1, 7)).any()
+
+
+def test_prepare_matches_same_date_unit_and_order():
+    """PostgreSQL devuelve fechas en segundos; SQLite en microsegundos. Deben quedar iguales."""
+    from datetime import date
+
+    rows = [_row(2, "E0", "England", date(2024, 8, 10), 1, 2, 1, 0),
+            _row(1, "E0", "England", date(2024, 8, 3), 2, 1, 0, 0)]
+    out = prepare_matches(pd.DataFrame(rows))
+    assert str(out["date"].dtype) == "datetime64[us]"
+    assert list(out["match_id"]) == [1, 2]

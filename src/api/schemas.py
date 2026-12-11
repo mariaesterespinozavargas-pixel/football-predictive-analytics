@@ -112,6 +112,7 @@ class Alineacion(BaseModel):
 class Salud(BaseModel):
     estado: str
     partidos: int
+    historia_desde: str | None = Field(None, description="Si no es None, solo se cargaron partidos desde esa fecha (Render)")
     ultimo_partido: str | None
     equipos: int
     competiciones: int

@@ -53,3 +53,13 @@ def test_match_values_stored(tmp_path):
     assert (final.home_goals, final.pen_home, final.neutral) == (1, 4, 1)
     assert m.home_corners.notna().sum() == 3  # solo Football-Data trae córners
     assert count(engine, db.elo_ratings) == 4
+
+
+def test_database_url_uses_psycopg2(monkeypatch):
+    from src import database as db
+
+    assert db.normalize_url("postgres://u:p@h:5432/x") == "postgresql+psycopg2://u:p@h:5432/x"
+    assert db.normalize_url("postgresql://u:p@h/x") == "postgresql+psycopg2://u:p@h/x"
+    assert db.normalize_url("sqlite:///a.db") == "sqlite:///a.db"
+    monkeypatch.setenv("DATABASE_URL", "postgres://u:p@h/x")
+    assert db.database_url().startswith("postgresql+psycopg2://")

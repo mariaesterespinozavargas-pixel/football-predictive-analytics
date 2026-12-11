@@ -61,27 +61,70 @@ def market_features(fixtures: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+FORM_LOOKBACK = 10  # la fuerza ajustada mira a los rivales de los últimos 10 partidos
+
+
+def lean_views(m: pd.DataFrame, fixtures: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """Los partidos que de verdad usa cada grupo de variables para estos partidos.
+
+    Calcular las variables con toda la tabla de partidos y descartar después
+    todo lo que no sea de los dos equipos gasta mucha memoria (unos 950 MB
+    con la base completa). Para pocos partidos basta con:
+    - equipos: los partidos del local y del visitante (descanso, calendario,
+      historial directo);
+    - forma: lo anterior más todos los partidos de los rivales que enfrentaron
+      en sus últimos 10 partidos (la fuerza ajustada usa la forma del rival);
+    - competicion: la competición del partido (tabla y promedios de la liga);
+    - mercado: las competiciones donde jugaron los dos equipos (la ventaja
+      local media del mercado se calcula por competición).
+    El Elo sí necesita toda la tabla; por eso la API lo calcula una sola vez
+    (elo_states). tests/test_features.py comprueba que el resultado es idéntico.
+    """
+    teams = set(fixtures["home_team_id"].astype(int)) | set(fixtures["away_team_id"].astype(int))
+    involved = m["home_team_id"].isin(teams) | m["away_team_id"].isin(teams)
+    team_rows = m[involved]
+    rivals: set[int] = set()
+    played = team_rows[played_mask(team_rows)]
+    for fx in fixtures.itertuples():
+        for t in (int(fx.home_team_id), int(fx.away_team_id)):
+            own = played[((played["home_team_id"] == t) | (played["away_team_id"] == t)) & (played["date"] < fx.date)]
+            last = own.tail(FORM_LOOKBACK)
+            rivals |= set(last["home_team_id"].astype(int)) | set(last["away_team_id"].astype(int))
+    form_rows = m[involved | m["home_team_id"].isin(rivals) | m["away_team_id"].isin(rivals)]
+    comp_rows = m[m["competition_code"].isin(set(fixtures["competition_code"]))]
+    market_rows = m[m["competition_code"].isin(set(team_rows["competition_code"]))]
+    return {"teams": team_rows, "form": form_rows, "competition": comp_rows, "market": market_rows}
+
+
 def build_features(m: pd.DataFrame, fixtures: pd.DataFrame, clubelo: pd.DataFrame | None = None,
-                   stadiums: pd.DataFrame | None = None) -> pd.DataFrame:
-    """Variables de cada partido de `fixtures` usando solo el pasado de `m`."""
+                   stadiums: pd.DataFrame | None = None, elo_states: pd.DataFrame | None = None,
+                   lean: bool = False) -> pd.DataFrame:
+    """Variables de cada partido de `fixtures` usando solo el pasado de `m`.
+
+    lean=True: cada grupo de variables recibe solo los partidos que necesita
+    (lean_views). Sirve para analizar pocos partidos con poca memoria.
+    elo_states: el Elo propio ya calculado (compute_internal_elo) con la
+    misma tabla de partidos o una más larga; solo se miran fechas anteriores.
+    """
     fixtures = prepare_matches(fixtures)
-    long = team_long(m)
+    v = lean_views(m, fixtures) if lean else dict.fromkeys(("teams", "form", "competition", "market"), m)
+    long = team_long(v["form"])
     parts = [
         fixtures[[c for c in ID_COLS if c in fixtures]],
         form_features(fixtures, long),
-        elo_features(fixtures, m, clubelo),
-        schedule_features(fixtures, m),
-        standings_features(fixtures, m),
+        elo_features(fixtures, m, clubelo, states=elo_states),
+        schedule_features(fixtures, v["teams"]),
+        standings_features(fixtures, v["competition"]),
         travel_features(fixtures, stadiums),
-        league_features(fixtures, m),
-        market_history_features(fixtures, m),
+        league_features(fixtures, v["competition"]),
+        market_history_features(fixtures, v["market"]),
         market_features(fixtures),
     ]
     out = pd.concat(parts, axis=1)
     # Respaldo del H2H: Elo + forma de los últimos 10 partidos (resultado esperado del local, 0-1)
     form_prior = (0.5 + (out["home_form10_ppg"] - out["away_form10_ppg"]) / 6).clip(0, 1)
     prior = ((out["elo_exp_home"] + form_prior) / 2).fillna(out["elo_exp_home"])
-    out = pd.concat([out, h2h_features(fixtures, m, prior)], axis=1)
+    out = pd.concat([out, h2h_features(fixtures, v["teams"], prior)], axis=1)
     extra = {}
     for s in ("home", "away"):
         extra[f"{s}_rotation_risk"] = (
@@ -144,11 +187,13 @@ def fixture_features(
     home_absent: list[str] | None = None,
     away_absent: list[str] | None = None,
     matches: pd.DataFrame | None = None,
+    elo_states: pd.DataFrame | None = None,
+    lean: bool = False,
 ) -> pd.DataFrame:
     """Variables de un partido futuro (una fila). Lo que falta queda vacío, no se inventa.
 
     matches: la tabla de partidos ya cargada (load_matches), para no leer la
-    base en cada análisis.
+    base en cada análisis. elo_states y lean: ver build_features.
     """
     m = load_matches(engine) if matches is None else matches
     with engine.connect() as conn:
@@ -170,8 +215,9 @@ def fixture_features(
         "stadium_lon": stadium_lon if stadium_lon is not None else np.nan,
     }])
     # Nunca usar partidos de ese día o posteriores (ya lo garantiza asof, esto es doble seguridad)
-    feats = build_features(m[m["date"] < d], fx, _read_optional(engine, db.elo_ratings),
-                           _read_optional(engine, db.stadiums))
+    before = m if m["date"].max() < d else m[m["date"] < d]  # sin copiar la tabla si no hace falta
+    feats = build_features(before, fx, _read_optional(engine, db.elo_ratings),
+                           _read_optional(engine, db.stadiums), elo_states=elo_states, lean=lean)
     stats = _player_stats(engine)
     season = season_label(season_start_year(d))
     prev = season_label(season_start_year(d) - 1)

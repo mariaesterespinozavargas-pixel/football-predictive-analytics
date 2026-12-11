@@ -157,6 +157,29 @@ def test_cliente_resume_errores_de_validacion():
     assert "Value error" not in e.value.mensaje
 
 
+def test_cliente_espera_a_que_la_api_despierte(monkeypatch):
+    """Render apaga la API gratuita sin visitas: al despertar responde 502/503 un rato."""
+    import frontend.api_client as ac
+
+    monkeypatch.setattr(ac.time, "sleep", lambda s: None)
+    respuestas = [httpx.Response(503), httpx.Response(502), httpx.Response(200, json={"estado": "ok"})]
+
+    class Despertando:
+        def get(self, *a, **k):
+            return respuestas.pop(0)
+
+    assert Cliente(http=Despertando()).salud_esperando() == {"estado": "ok"}
+    assert respuestas == []
+
+
+def test_cliente_no_reintenta_errores_de_verdad(monkeypatch):
+    import frontend.api_client as ac
+
+    monkeypatch.setattr(ac.time, "sleep", lambda s: None)
+    with pytest.raises(ApiError):
+        _cliente_con(httpx.Response(500, json={"detail": "fallo"})).salud_esperando()
+
+
 # ---------------------------------------------------------------- la app entera
 COMPETICIONES = [{"codigo": "E0", "nombre": "Premier League", "pais": "England", "nivel": 1,
                   "temporada_vigente": "2026/27", "partidos_jugados_temporada": 150,

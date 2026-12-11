@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import base64
 import os
+import time
 from datetime import date
 from typing import Any
 
@@ -89,6 +90,22 @@ class Cliente:
     # ------------------------------------------------------------------ rutas
     def salud(self) -> dict:
         return self._pedir("get", "/salud")
+
+    def salud_esperando(self, intentos: int = 8, pausa: float = 15.0) -> dict:
+        """Como salud(), pero espera a que la API despierte.
+
+        En el plan gratuito de Render la API se apaga tras 15 minutos sin
+        visitas; al volver tarda uno o dos minutos en arrancar y mientras
+        tanto responde con errores 502/503 o no responde.
+        """
+        for i in range(intentos):
+            try:
+                return self.salud()
+            except ApiError as e:
+                if e.estado not in (None, 502, 503, 504) or i == intentos - 1:
+                    raise
+                time.sleep(pausa)
+        raise AssertionError("no se llega aquí")
 
     def competiciones(self) -> list[dict]:
         return self._pedir("get", "/competiciones")

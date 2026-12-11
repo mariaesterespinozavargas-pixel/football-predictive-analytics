@@ -40,6 +40,8 @@ def cabecera(salud: dict | None) -> None:
                   .replace(",", "."))
         ultimo = f"último partido en la base: <b>{fecha_corta(salud['ultimo_partido'])}</b>" \
             if salud.get("ultimo_partido") else ""
+        if salud.get("historia_desde"):
+            estado += f" (desde {salud['historia_desde'][:4]})"
     else:
         estado, ultimo = "", ""
     st.markdown(
@@ -75,7 +77,11 @@ def resultados(c: Cliente, a: dict, salud: dict) -> None:
 def main() -> None:
     try:
         c = cliente()
-        salud = c.salud()
+        if getattr(c, "modo", None) == "http":
+            with st.spinner("Despertando el servidor gratuito (la primera visita puede tardar hasta 2 minutos)…"):
+                salud = c.salud_esperando()
+        else:
+            salud = c.salud()
     except ApiError as e:
         cabecera(None)
         st.error(e.mensaje)
