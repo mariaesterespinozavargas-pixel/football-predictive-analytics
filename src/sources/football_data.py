@@ -263,3 +263,68 @@ def download(
     if not frames:
         return pd.DataFrame(columns=OUTPUT_COLS), warnings
     return pd.concat(frames, ignore_index=True), warnings
+
+
+# --- Próximos partidos con cuotas -------------------------------------------
+# Football-Data publica cada semana los partidos de los próximos días con sus
+# cuotas (solo ligas, no Champions). Se cargan como partidos "scheduled":
+# cuando se juegan, el archivo de la temporada trae el resultado y la fila
+# se actualiza.
+
+FIXTURES_URL = f"{BASE}/fixtures.csv"
+EXTRA_FIXTURES_URL = f"{BASE}/new_league_fixtures.csv"
+EXTRA_BY_COUNTRY = {lg.country: lg for lg in EXTRA_LEAGUES}
+EXTRA_BY_COUNTRY["United States"] = ALL_LEAGUES["USA"]
+
+
+def parse_fixtures(raw: bytes, extra_raw: bytes | None, existing: pd.DataFrame) -> pd.DataFrame:
+    """Une los dos archivos de próximos partidos en el formato de OUTPUT_COLS.
+
+    La temporada de las ligas extra se copia del último partido de esa liga
+    en `existing` (cada liga extra nombra sus temporadas a su manera).
+    """
+    from src.seasons import season_start_year
+
+    frames = []
+    df = _read_csv(raw)
+    if "Div" in df.columns:
+        for code, part in df.groupby("Div"):
+            league = ALL_LEAGUES.get(str(code).strip())
+            if league is None or league.extra:
+                continue
+            dates = _parse_dates(part["Date"]).dropna()
+            if dates.empty:
+                continue
+            y = season_start_year(pd.Timestamp(dates.iloc[0]).date())
+            part = part.assign(FTHG=np.nan, FTAG=np.nan)
+            frames.append(parse_main_csv(part.to_csv(index=False).encode(), league, y))
+    if extra_raw:
+        ex = _read_csv(extra_raw)
+        if "Country" in ex.columns:
+            last_season = (existing.sort_values("date").groupby("competition_code")["season"].last()
+                           if len(existing) else pd.Series(dtype=object))
+            for country, part in ex.groupby("Country"):
+                league = EXTRA_BY_COUNTRY.get(str(country).strip())
+                if league is None or league.code not in last_season.index:
+                    continue
+                part = part.assign(Season=last_season[league.code], HG=np.nan, AG=np.nan)
+                frames.append(parse_extra_csv(part.to_csv(index=False).encode(), league))
+    if not frames:
+        return pd.DataFrame(columns=OUTPUT_COLS)
+    out = pd.concat(frames, ignore_index=True)
+    out["status"] = "scheduled"
+    return out
+
+
+def download_fixtures(raw_dir: Path, existing: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    """Próximos partidos con cuotas. Siempre se refresca (cambia cada semana)."""
+    warnings = []
+    try:
+        raw = fetch(FIXTURES_URL, raw_dir / "football_data" / "fixtures.csv", refresh=True)
+    except DownloadError as e:
+        return pd.DataFrame(columns=OUTPUT_COLS), [str(e)]
+    try:
+        extra = fetch(EXTRA_FIXTURES_URL, raw_dir / "football_data" / "new_league_fixtures.csv", refresh=True)
+    except DownloadError as e:
+        extra, warnings = None, [str(e)]
+    return parse_fixtures(raw, extra, existing), warnings

@@ -55,6 +55,16 @@ def main(argv: list[str] | None = None) -> int:
     fd_df, w = football_data.download(years, RAW_DIR, args.leagues, refresh_current=refresh)
     warnings += w
     print(f"Football-Data: {len(fd_df):,} partidos")
+    if refresh:
+        fx_df, w = football_data.download_fixtures(RAW_DIR, fd_df)
+        warnings += w
+        if len(fx_df):
+            # Un partido que ya está en los archivos de temporada no se duplica
+            key = ["competition_code", "date", "home_team", "away_team"]
+            known = fd_df[key].astype(str).agg("|".join, axis=1)
+            fx_df = fx_df[~fx_df[key].astype(str).agg("|".join, axis=1).isin(set(known))]
+            fd_df = pd.concat([fd_df, fx_df], ignore_index=True)
+        print(f"Football-Data, próximos partidos con cuotas: {len(fx_df):,}")
 
     of_df = None
     if "openfootball" in wanted:

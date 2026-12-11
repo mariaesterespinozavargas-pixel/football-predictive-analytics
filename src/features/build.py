@@ -24,6 +24,8 @@ from src.features.data import load_matches, played_mask, prepare_matches, team_l
 from src.features.elo import elo_features
 from src.features.form import form_features
 from src.features.h2h import h2h_features
+from src.features.league import league_features
+from src.features.market_history import market_history_features
 from src.features.schedule import schedule_features
 from src.features.standings import standings_features
 from src.features.travel import travel_features
@@ -71,6 +73,8 @@ def build_features(m: pd.DataFrame, fixtures: pd.DataFrame, clubelo: pd.DataFram
         schedule_features(fixtures, m),
         standings_features(fixtures, m),
         travel_features(fixtures, stadiums),
+        league_features(fixtures, m),
+        market_history_features(fixtures, m),
         market_features(fixtures),
     ]
     out = pd.concat(parts, axis=1)

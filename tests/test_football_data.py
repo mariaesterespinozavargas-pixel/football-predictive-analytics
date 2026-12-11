@@ -33,3 +33,19 @@ def test_parse_extra_csv_filters_old_seasons():
 
 def test_urls():
     assert main_url("SP1", 2023).endswith("/mmz4281/2324/SP1.csv")
+
+
+def test_parse_fixtures_with_odds():
+    import pandas as pd
+    from src.sources.football_data import parse_fixtures
+    raw = (FIXTURES / "fd_fixtures_sample.csv").read_bytes()
+    extra = (FIXTURES / "fd_extra_fixtures_sample.csv").read_bytes()
+    existing = pd.DataFrame({"competition_code": ["MEX"], "season": ["2026/27"],
+                             "date": [pd.Timestamp("2026-12-01")]})
+    df = parse_fixtures(raw, extra, existing)
+    assert len(df) == 3
+    assert (df["status"] == "scheduled").all()
+    assert df["home_goals"].isna().all()
+    assert df["odds_home"].notna().all()
+    mex = df[df["competition_code"] == "MEX"].iloc[0]
+    assert mex["season"] == "2026/27" and mex["home_team"] == "Cruz Azul"

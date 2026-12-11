@@ -1,0 +1,217 @@
+{
+  "pesos": {
+    "2024/25": {
+      "solo_estadisticas": {
+        "logreg": 0.12362989574940622,
+        "xgb": 0.16380135866305318,
+        "catboost": 0.05103557395828755,
+        "goles": 0.6615331716288817,
+        "dixon_coles": 3.713541734177616e-13
+      },
+      "sin_cuotas": {
+        "logreg": 0.4179482896909514,
+        "xgb": 0.3948353061604183,
+        "catboost": 0.0717657735840239,
+        "goles": 0.11545063056460647,
+        "dixon_coles": 1.2090591533695158e-30
+      },
+      "con_cuotas": {
+        "logreg": 0.46929805266422375,
+        "xgb": 0.5307019472924948,
+        "catboost": 4.3281383936114646e-11,
+        "goles": 2.1051463887205077e-97,
+        "dixon_coles": 5.367852790709852e-150
+      }
+    },
+    "2025/26": {
+      "solo_estadisticas": {
+        "logreg": 0.09014296808496175,
+        "xgb": 7.175233112999536e-07,
+        "catboost": 0.2366068599870453,
+        "goles": 0.673249454369824,
+        "dixon_coles": 3.485772559791684e-11
+      },
+      "sin_cuotas": {
+        "logreg": 0.25150834889874957,
+        "xgb": 0.22563776545546857,
+        "catboost": 0.43688648339480063,
+        "goles": 0.08596740225080324,
+        "dixon_coles": 1.7797058931351997e-13
+      },
+      "con_cuotas": {
+        "logreg": 0.3145861749052143,
+        "xgb": 0.6854138250947426,
+        "catboost": 3.4899323326709913e-16,
+        "goles": 4.2759622009013863e-14,
+        "dixon_coles": 1.3551122545237885e-43
+      }
+    },
+    "2026/27": {
+      "solo_estadisticas": {
+        "logreg": 0.31092000206945586,
+        "xgb": 0.03979000923119608,
+        "catboost": 7.483023667092893e-12,
+        "goles": 0.649289988691865,
+        "dixon_coles": 1.5356592093017552e-18
+      },
+      "sin_cuotas": {
+        "logreg": 0.4612755252257402,
+        "xgb": 0.08734996677004218,
+        "catboost": 0.14613067688067433,
+        "goles": 0.3052438311227083,
+        "dixon_coles": 8.35039374172394e-13
+      },
+      "con_cuotas": {
+        "logreg": 0.3097852393129521,
+        "xgb": 0.17062519663991127,
+        "catboost": 0.5195895640471366,
+        "goles": 1.6502462546778065e-23,
+        "dixon_coles": 1.0677218916657641e-37
+      }
+    }
+  },
+  "calibracion": {
+    "2024/25": {
+      "solo_estadisticas": {
+        "method": "none",
+        "temperature": 0.9443849559372146,
+        "scores": {
+          "none": 1.0160810805304892,
+          "temperature": 1.0165945335619029,
+          "isotonic": 1.031902507206744
+        }
+      },
+      "sin_cuotas": {
+        "method": "none",
+        "temperature": 0.9663930825322713,
+        "scores": {
+          "none": 1.013230703887122,
+          "temperature": 1.0135870045481004,
+          "isotonic": 1.0223755369056682
+        }
+      },
+      "con_cuotas": {
+        "method": "none",
+        "temperature": 0.9674968217770249,
+        "scores": {
+          "none": 1.0050359967102518,
+          "temperature": 1.005466619901387,
+          "isotonic": 1.0139188649839053
+        }
+      }
+    },
+    "2025/26": {
+      "solo_estadisticas": {
+        "method": "none",
+        "temperature": 0.9688853881869596,
+        "scores": {
+          "none": 1.0125863069373169,
+          "temperature": 1.0126270149173757,
+          "isotonic": 1.0465670911645077
+        }
+      },
+      "sin_cuotas": {
+        "method": "none",
+        "temperature": 0.97984897099373,
+        "scores": {
+          "none": 1.011839283970984,
+          "temperature": 1.0119207156586933,
+          "isotonic": 1.0429671422877231
+        }
+      },
+      "con_cuotas": {
+        "method": "none",
+        "temperature": 0.9884053572127672,
+        "scores": {
+          "none": 1.0048120014209438,
+          "temperature": 1.0048693479616606,
+          "isotonic": 1.022413747605891
+        }
+      }
+    },
+    "2026/27": {
+      "solo_estadisticas": {
+        "method": "none",
+        "temperature": 0.9520313040814459,
+        "scores": {
+          "none": 1.0151132273774655,
+          "temperature": 1.015352493530512,
+          "isotonic": 1.0440374896157008
+        }
+      },
+      "sin_cuotas": {
+        "method": "none",
+        "temperature": 0.9741468884322825,
+        "scores": {
+          "none": 1.0134190422775402,
+          "temperature": 1.0135460982064743,
+          "isotonic": 1.036352099214974
+        }
+      },
+      "con_cuotas": {
+        "method": "none",
+        "temperature": 0.9938287727038925,
+        "scores": {
+          "none": 1.0047580890428174,
+          "temperature": 1.0047771909738965,
+          "isotonic": 1.0155457528929366
+        }
+      }
+    }
+  },
+  "goles": {
+    "2024/25": {
+      "score_log_loss_goals_model": 2.8828094204306955,
+      "rho": -0.05262280645108716,
+      "score_log_loss_dixon_coles": 2.8919113390516222,
+      "score_log_loss_goals_model_same": 2.875715402026103
+    },
+    "2025/26": {
+      "score_log_loss_goals_model": 2.9005580469622276,
+      "rho": -0.03248213630267681,
+      "score_log_loss_dixon_coles": 2.9121225544451397,
+      "score_log_loss_goals_model_same": 2.8946272246430413
+    },
+    "2026/27": {
+      "score_log_loss_goals_model": 2.9942127620672636,
+      "rho": -0.05160948293028443,
+      "score_log_loss_dixon_coles": 3.0209341326291126,
+      "score_log_loss_goals_model_same": 2.993540457914473
+    }
+  },
+  "corners": {
+    "2024/25": {
+      "n": 7125,
+      "alpha_home": 0.08039878130547888,
+      "alpha_away": 0.0827499433592473,
+      "loglik_nb": -2.327874028359447,
+      "loglik_poisson": -2.3623626777082016,
+      "mae_total": 2.682197924831457,
+      "mae_total_baseline": 2.702576511786411,
+      "brier_over95": 0.24692244195796925,
+      "brier_over95_baseline": 0.2499988919667591
+    },
+    "2025/26": {
+      "n": 7094,
+      "alpha_home": 0.08303665652766133,
+      "alpha_away": 0.09043309101613706,
+      "loglik_nb": -2.328875625253746,
+      "loglik_poisson": -2.3635082769764595,
+      "mae_total": 2.6880173602506146,
+      "mae_total_baseline": 2.6988253289484447,
+      "brier_over95": 0.24794741685687754,
+      "brier_over95_baseline": 0.2499770292346308
+    },
+    "2026/27": {
+      "n": 3097,
+      "alpha_home": 0.08014818761805093,
+      "alpha_away": 0.09475450863176443,
+      "loglik_nb": -2.3465740384158904,
+      "loglik_poisson": -2.381966558630933,
+      "mae_total": 2.7298355050190133,
+      "mae_total_baseline": 2.7592435552262424,
+      "brier_over95": 0.2450693013656233,
+      "brier_over95_baseline": 0.24920175961633997
+    }
+  }
+}

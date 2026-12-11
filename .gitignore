@@ -20,3 +20,9 @@ data/reports/
 Thumbs.db
 .ipynb_checkpoints/
 data/features.csv.gz
+
+# Fase 3: se regeneran con scripts/train_models.py
+data/dixon_coles*.csv.gz
+data/features_*.csv.gz
+/models/
+catboost_info/
