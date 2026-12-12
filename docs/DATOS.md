@@ -56,6 +56,18 @@ se descargan 22 temporadas por defecto.
 - No hay córners gratis para Champions: se estiman con el promedio de liga
   de cada equipo (ver docs/PLAN.md).
 
+## Jugadores desde la PC
+
+FBref y Understat no dejan descargar desde servidores en la nube (el 12 de
+diciembre de 2026 Understat devolvía su página de error y FBref un 403).
+Desde una casa sí funcionan, así que se hace en dos pasos:
+
+1. En la PC: `python scripts/descargar_jugadores.py` (necesita
+   `pip install pandas requests soccerdata`). Deja `data/jugadores.csv`.
+2. Donde está la base: `python scripts/update_data.py --offline --seasons 3 --jugadores data/jugadores.csv`.
+   Los equipos del CSV se emparejan con los de la base igual que en
+   cualquier otra descarga.
+
 ## Auditoría (diciembre de 2026)
 
 `python scripts/auditar_datos.py` revisa la base y deja el detalle en

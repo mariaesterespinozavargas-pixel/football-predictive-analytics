@@ -41,6 +41,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--offline", action="store_true", help="no descargar; usar la caché de data/raw")
     p.add_argument("--rebuild", action="store_true",
                    help="borrar y volver a crear la base (usar si se cambian alias de equipos)")
+    p.add_argument("--jugadores", type=Path,
+                   help="CSV de scripts/descargar_jugadores.py (descargado en la PC) para cargar en la base")
     p.add_argument("--db", help="URL de base de datos (por defecto data/futbol.db o DATABASE_URL)")
     args = p.parse_args(argv)
 
@@ -89,6 +91,8 @@ def main(argv: list[str] | None = None) -> int:
         df, w = players.download_understat(years, RAW_DIR)
         warnings += w
         player_frames.append(df)
+    if args.jugadores:
+        player_frames.append(pd.read_csv(args.jugadores, dtype={"player_id": str}))
     player_df = pd.concat([f for f in player_frames if not f.empty], ignore_index=True) \
         if any(not f.empty for f in player_frames) else None
     print(f"Jugadores: {0 if player_df is None else len(player_df):,} filas")
