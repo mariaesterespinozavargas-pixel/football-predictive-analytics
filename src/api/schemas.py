@@ -325,7 +325,28 @@ class Analisis(BaseModel):
     avisos: list[str]
     modelos_entrenados_hasta: str
     version_modelo: str | None = Field(None, description="Fecha, commit y huella de datos del modelo usado")
+    pedido: dict | None = Field(None, description="Lo que se pidió, para repetir el análisis")
     creado: str | None = None
+
+
+class EquipoCorto(BaseModel):
+    id: int
+    nombre: str
+
+
+class AnalisisGuardado(BaseModel):
+    analisis_id: int
+    creado: str | None
+    competicion: str
+    competicion_nombre: str | None
+    local: EquipoCorto
+    visitante: EquipoCorto
+    fecha: date
+    hora: str | None
+    ya_jugado: bool
+    con_alineacion: bool
+    porcentajes: Porcentajes
+    pedido: dict = Field(description="El pedido original: se puede mandar otra vez a /analizar")
 
 
 # ------------------------------------------------------------------ Fase 6

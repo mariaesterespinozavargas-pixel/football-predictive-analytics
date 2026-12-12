@@ -45,6 +45,13 @@ Las respuestas son el mismo JSON en los dos casos.
    compara con la plantilla. Detalle en `docs/CHAT_Y_CAPTURAS.md`.
 5. **Analizar partido.** Unos 10 segundos.
 
+**Partidos guardados.** Cada análisis queda guardado. Arriba del paso 1,
+"Partidos guardados" los lista (el último análisis de cada partido) y
+"Abrir" rellena el formulario entero: competición, equipos, fecha, hora,
+estadio, cuotas y alineación. Lo normal es analizar el partido el día
+antes y, cuando salen los titulares, abrirlo, agregarlos y volver a
+analizar. "Borrar" quita el partido de la lista.
+
 ## Pestañas de resultados
 
 | Pestaña | Qué muestra |

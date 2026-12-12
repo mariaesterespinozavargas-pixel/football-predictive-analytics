@@ -105,6 +105,20 @@ def etiqueta_competicion(c: dict) -> str:
     return f"{es} ({' · '.join(en)})" if en else es
 
 
+def etiqueta_guardado(g: dict) -> str:
+    """'sáb 12/12 · Barcelona – Málaga · LaLiga (con alineación)'."""
+    d = date.fromisoformat(g["fecha"][:10])
+    txt = f"{DIAS[d.weekday()][:3]} {d.day:02d}/{d.month:02d} · {g['local']['nombre']} – {g['visitante']['nombre']}"
+    if g.get("competicion_nombre"):
+        txt += f" · {g['competicion_nombre']}"
+    extras = []
+    if g.get("con_alineacion"):
+        extras.append("con alineación")
+    if g.get("ya_jugado"):
+        extras.append("ya jugado")
+    return txt + (f" ({', '.join(extras)})" if extras else "")
+
+
 def favorito(prob: dict) -> str:
     """'local', 'empate' o 'visitante': el resultado más probable."""
     return max(("local", "empate", "visitante"), key=lambda k: prob[k])

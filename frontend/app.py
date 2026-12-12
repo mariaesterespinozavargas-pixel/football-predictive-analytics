@@ -113,6 +113,9 @@ def main() -> None:
         if st.session_state.get("error"):
             st.error(st.session_state["error"])
         a = st.session_state.get("analisis")
+        if a and a.get("analisis_id") and a.get("analisis_id") == st.session_state.get("guardado_cargado"):
+            st.info("Este es el último análisis guardado de este partido. Si ya salió la alineación, "
+                    "agrégala en el paso 4 y pulsa «Analizar partido»: el resto de los datos ya está puesto.")
         if a:
             resultados(c, a, salud)
         elif not st.session_state.get("error"):

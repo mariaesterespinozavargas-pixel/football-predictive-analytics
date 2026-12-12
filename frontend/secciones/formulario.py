@@ -8,7 +8,8 @@ import pandas as pd
 import streamlit as st
 
 from frontend.api_client import ApiError, Cliente
-from frontend.formato import etiqueta_competicion, etiqueta_equipo, fecha_por_defecto, lineas_a_nombres, rango_temporada
+from frontend.formato import (etiqueta_competicion, etiqueta_equipo, etiqueta_guardado, fecha_por_defecto,
+                              lineas_a_nombres, rango_temporada)
 
 
 def paso(n: int, titulo: str, hecho: bool, opcional: bool = False) -> None:
@@ -135,6 +136,69 @@ def _alineacion(cliente: Cliente, local: dict, visitante: dict, fecha: date) -> 
     return xi_l, xi_v
 
 
+def _cargar_guardado(cliente: Cliente, g: dict) -> None:
+    """Rellena el formulario con un partido guardado y muestra su último análisis.
+    Se llama desde el botón (on_click), antes de dibujar los widgets."""
+    ss = st.session_state
+    pedido, codigo = g["pedido"], g["competicion"]
+    try:
+        equipos = {e["id"]: e for e in _equipos(cliente, codigo)["equipos"]}
+        ss["analisis"] = cliente.analisis(g["analisis_id"])
+    except ApiError as e:
+        ss["error"] = e.mensaje
+        return
+    ss.pop("error", None)
+    ss["competicion"] = codigo
+    for lado in ("local", "visitante"):
+        e = equipos.get(g[lado]["id"])
+        ss[f"{lado}_{codigo}"] = etiqueta_equipo(e) if e else g[lado]["nombre"]
+    ss[f"fecha_{codigo}"] = date.fromisoformat(g["fecha"][:10])
+    ss["hora"] = time.fromisoformat(pedido["hora"]) if pedido.get("hora") else None
+    ss["estadio"] = pedido.get("estadio") or ""
+    ss["neutral"] = bool(pedido.get("campo_neutral"))
+    cuotas = pedido.get("cuotas") or {}
+    for k in ("local", "empate", "visitante"):
+        ss[f"cuota_{k}"] = float(cuotas.get(k) or 0.0)
+    ss["lat"], ss["lon"] = pedido.get("estadio_lat"), pedido.get("estadio_lon")
+    ss["xi_local"] = "\n".join(pedido.get("alineacion_local") or [])
+    ss["xi_visitante"] = "\n".join(pedido.get("alineacion_visitante") or [])
+    ss.pop("captura_leida", None)
+    ss["guardado_cargado"] = g["analisis_id"]
+
+
+def _borrar_guardado(cliente: Cliente, analisis_id: int) -> None:
+    try:
+        cliente.borrar_analisis(analisis_id)
+    except ApiError as e:
+        st.session_state["error"] = e.mensaje
+        return
+    if (st.session_state.get("analisis") or {}).get("analisis_id") == analisis_id:
+        st.session_state.pop("analisis", None)
+    st.session_state.pop("guardado_sel", None)
+
+
+def guardados(cliente: Cliente) -> None:
+    """Partidos ya analizados: se abren con todos sus datos para agregar la alineación y volver a analizar."""
+    try:
+        lista = cliente.guardados()
+    except ApiError:
+        return  # sin esta lista la app sigue funcionando
+    if not lista:
+        return
+    por_id = {g["analisis_id"]: g for g in lista}
+    with st.expander(f"Partidos guardados ({len(lista)})", expanded=False):
+        st.caption("Cada análisis se guarda solo. Ábrelo, agrega la alineación cuando salga y vuelve a "
+                   "analizar: queda guardada la versión nueva.")
+        sel = st.selectbox("Partido guardado", list(por_id), index=None, key="guardado_sel",
+                           format_func=lambda i: etiqueta_guardado(por_id[i]), label_visibility="collapsed",
+                           placeholder="Elige un partido guardado")
+        c1, c2 = st.columns([2, 1])
+        c1.button("Abrir", key="abrir_guardado", type="primary", width="stretch", disabled=sel is None,
+                  on_click=_cargar_guardado, args=(cliente, por_id.get(sel)))
+        c2.button("Borrar", key="borrar_guardado", width="stretch", disabled=sel is None,
+                  on_click=_borrar_guardado, args=(cliente, sel))
+
+
 def formulario(cliente: Cliente, hoy: date) -> dict | None:
     """Dibuja los pasos y devuelve el pedido para /analizar cuando se pulsa el botón."""
     try:
@@ -142,6 +206,7 @@ def formulario(cliente: Cliente, hoy: date) -> dict | None:
     except ApiError as e:
         st.error(e.mensaje)
         return None
+    guardados(cliente)
 
     # ------------------------------------------------ 1. competición
     comp_sel = st.session_state.get("competicion")
@@ -181,26 +246,38 @@ def formulario(cliente: Cliente, hoy: date) -> dict | None:
     paso(3, "Fecha, hora y estadio", True)
     ini, fin = rango_temporada(comp["temporada_vigente"])
     c1, c2 = st.columns([1.2, 1])
-    fecha = c1.date_input("Fecha", value=fecha_por_defecto(comp["temporada_vigente"], hoy),
-                          min_value=ini, max_value=fin, format="DD/MM/YYYY",
+    # Los valores iniciales van a session_state (no a value=) para que un partido guardado los pueda rellenar
+    ss = st.session_state
+    clave_fecha = f"fecha_{codigo}"
+    if not (isinstance(ss.get(clave_fecha), date) and ini <= ss[clave_fecha] <= fin):
+        ss[clave_fecha] = fecha_por_defecto(comp["temporada_vigente"], hoy)
+    ss.setdefault("hora", None)
+    ss.setdefault("estadio", "")
+    ss.setdefault("neutral", False)
+    fecha = c1.date_input("Fecha", key=clave_fecha, min_value=ini, max_value=fin, format="DD/MM/YYYY",
                           help=f"Solo la temporada vigente ({comp['temporada_vigente']}).")
-    hora: time | None = c2.time_input("Hora local", value=None, step=900,
+    hora: time | None = c2.time_input("Hora local", key="hora", step=900,
                                       help="Opcional. La hora del partido en el país donde se juega.")
-    estadio = st.text_input("Estadio", placeholder="Opcional",
+    estadio = st.text_input("Estadio", placeholder="Opcional", key="estadio",
                             help="Todavía no hay tabla de estadios, así que no se rellena solo.")
-    neutral = st.checkbox("Campo neutral (por ejemplo, una final)")
+    neutral = st.checkbox("Campo neutral (por ejemplo, una final)", key="neutral")
 
     with st.expander("Cuotas y coordenadas (opcional)"):
         st.caption("Si ya hay cuotas publicadas, el modelo las usa como una variable más.")
+        for k in ("cuota_local", "cuota_empate", "cuota_visitante"):
+            ss.setdefault(k, 0.0)
+        ss.setdefault("lat", None)
+        ss.setdefault("lon", None)
         k1, k2, k3 = st.columns(3)
-        cuota_l = k1.number_input(f"Cuota {local['nombre']}", min_value=0.0, value=0.0, step=0.05, format="%.2f")
-        cuota_e = k2.number_input("Cuota empate", min_value=0.0, value=0.0, step=0.05, format="%.2f")
-        cuota_v = k3.number_input(f"Cuota {visitante['nombre']}", min_value=0.0, value=0.0, step=0.05,
-                                  format="%.2f")
+        cuota_l = k1.number_input(f"Cuota {local['nombre']}", min_value=0.0, step=0.05, format="%.2f",
+                                  key="cuota_local")
+        cuota_e = k2.number_input("Cuota empate", min_value=0.0, step=0.05, format="%.2f", key="cuota_empate")
+        cuota_v = k3.number_input(f"Cuota {visitante['nombre']}", min_value=0.0, step=0.05, format="%.2f",
+                                  key="cuota_visitante")
         st.caption("Con las coordenadas se calcula la distancia de viaje del visitante.")
         g1, g2 = st.columns(2)
-        lat = g1.number_input("Latitud", min_value=-90.0, max_value=90.0, value=None, format="%.4f")
-        lon = g2.number_input("Longitud", min_value=-180.0, max_value=180.0, value=None, format="%.4f")
+        lat = g1.number_input("Latitud", min_value=-90.0, max_value=90.0, format="%.4f", key="lat")
+        lon = g2.number_input("Longitud", min_value=-180.0, max_value=180.0, format="%.4f", key="lon")
 
     # ------------------------------------------------ 4. alineación
     tiene_xi = bool(st.session_state.get("xi_local") or st.session_state.get("xi_visitante"))

@@ -52,6 +52,10 @@ def _r(x: float, nd: int = 4) -> float:
     return round(float(x), nd)
 
 
+PEDIDO_GUARDADO = ("competicion", "equipo_local_id", "equipo_visitante_id", "hora", "estadio", "estadio_lat",
+                   "estadio_lon", "campo_neutral", "cuotas", "alineacion_local", "alineacion_visitante",
+                   "bajas_local", "bajas_visitante")
+
 NIVELES_CONFIANZA = {
     "alta": "El favorito tiene 60 % o más.",
     "media": "El favorito tiene entre 45 y 60 %.",
@@ -413,6 +417,9 @@ class Analyzer:
             "modelos_entrenados_hasta": str(bundle.get("calibrated_until") or bundle.get("trained_until")),
             "version_modelo": bundle.get("version"),
         }
+        # El pedido tal cual, para poder abrir el análisis guardado y repetirlo con otra alineación
+        result["pedido"] = {k: req.get(k) for k in PEDIDO_GUARDADO if req.get(k) not in (None, [], {})}
+        result["pedido"]["fecha"] = d.date().isoformat()
         if req.get("guardar", True):
             result["analisis_id"] = self._save(comp, hid, aid, d, req, result)
         else:
@@ -464,6 +471,54 @@ class Analyzer:
                 match_time=req.get("hora"), stadium=req.get("estadio"), neutral=int(bool(req.get("campo_neutral"))),
                 lineup=lineup or None, result=result))
             return int(r.inserted_primary_key[0])
+
+    def list_analyses(self, limit: int = 30) -> list[dict]:
+        """Los partidos analizados, el más reciente primero. Si un partido se analizó varias veces
+        (por ejemplo, otra vez con la alineación), queda solo la última."""
+        t = db.analyses
+        q = t.select().order_by(t.c.id.desc()).limit(max(limit * 5, 100))
+        with self.engine.connect() as conn:
+            rows = conn.execute(q).mappings().all()
+        hoy = self.today
+        out, vistos = [], set()
+        for row in rows:
+            r = row["result"] or {}
+            p = r.get("partido") or {}
+            clave = (p.get("competicion"), row["home_team_id"], row["away_team_id"], str(row["match_date"]))
+            if not p or clave in vistos:
+                continue
+            vistos.add(clave)
+            pedido = r.get("pedido") or {
+                "competicion": p.get("competicion"), "equipo_local_id": row["home_team_id"],
+                "equipo_visitante_id": row["away_team_id"], "fecha": p.get("fecha"), "hora": p.get("hora"),
+                "estadio": p.get("estadio"), "campo_neutral": bool(p.get("campo_neutral")),
+                **(row["lineup"] or {})}
+            fecha = Date.fromisoformat(str(p.get("fecha"))[:10])
+            out.append({
+                "analisis_id": int(row["id"]),
+                "creado": row["created_at"].isoformat() if row["created_at"] else None,
+                "competicion": p.get("competicion"), "competicion_nombre": p.get("competicion_nombre"),
+                "local": p.get("local"), "visitante": p.get("visitante"), "fecha": fecha.isoformat(),
+                "hora": p.get("hora"), "ya_jugado": fecha < hoy,
+                "con_alineacion": bool(pedido.get("alineacion_local") or pedido.get("alineacion_visitante")),
+                "porcentajes": r.get("porcentajes") or stats.enteros_que_suman_100(r["probabilidades"]),
+                "pedido": pedido,
+            })
+            if len(out) >= limit:
+                break
+        return out
+
+    def delete_analysis(self, analysis_id: int) -> None:
+        """Borra un análisis guardado y las otras versiones del mismo partido."""
+        t = db.analyses
+        with self.engine.begin() as conn:
+            row = conn.execute(t.select().where(t.c.id == analysis_id)).mappings().first()
+            if row is None:
+                raise AnalysisError(f"No existe el análisis {analysis_id}.", status=404)
+            conn.execute(t.delete().where((t.c.home_team_id == row["home_team_id"])
+                                          & (t.c.away_team_id == row["away_team_id"])
+                                          & (t.c.match_date == row["match_date"])
+                                          & (t.c.competition_id == row["competition_id"])))
 
     def get_analysis(self, analysis_id: int) -> dict:
         with self.engine.connect() as conn:

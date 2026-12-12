@@ -156,6 +156,17 @@ def analizar(pedido: schemas.AnalisisPedido, a: Analyzer = Depends(get_analyzer)
     return a.analyze(req)
 
 
+@app.get("/analisis", response_model=list[schemas.AnalisisGuardado], tags=["análisis"])
+def analisis_guardados(limite: int = Query(30, ge=1, le=100), a: Analyzer = Depends(get_analyzer)):
+    """Partidos analizados y guardados (el último análisis de cada partido)."""
+    return a.list_analyses(limite)
+
+
+@app.delete("/analisis/{analisis_id}", status_code=204, tags=["análisis"])
+def borrar_analisis(analisis_id: int, a: Analyzer = Depends(get_analyzer)):
+    a.delete_analysis(analisis_id)
+
+
 @app.get("/analisis/{analisis_id}", response_model=schemas.Analisis, tags=["análisis"])
 def analisis(analisis_id: int, a: Analyzer = Depends(get_analyzer)):
     return a.get_analysis(analisis_id)

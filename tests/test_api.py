@@ -128,6 +128,28 @@ def test_nombres_en_espanol_y_busqueda_en_los_dos_idiomas(tmp_path, monkeypatch)
         assert r[0]["nombre"] == "Tottenham Hotspur (prueba)" and r[0]["nombre_en"] == "Tottenham"
 
 
+def test_lista_y_borra_analisis_guardados(client, monkeypatch):
+    from src.api.service import Analyzer as A
+    resultado = {"partido": {"competicion": "E0", "competicion_nombre": "Premier League",
+                             "local": {"id": 1, "nombre": "Arsenal"}, "visitante": {"id": 2, "nombre": "Liverpool"},
+                             "fecha": "2024-11-09", "hora": "17:30", "estadio": None, "campo_neutral": False},
+                 "probabilidades": {"local": .5, "empate": .25, "visitante": .25}}
+    a = main.app.dependency_overrides[main.get_analyzer]()
+    comp = pd.Series({"id": 1})
+    d = pd.Timestamp("2024-11-09")
+    primero = a._save(comp, 1, 2, d, {}, {**resultado, "pedido": {"competicion": "E0", "fecha": "2024-11-09"}})
+    segundo = a._save(comp, 1, 2, d, {"alineacion_local": ["Saka"]},
+                      {**resultado, "pedido": {"competicion": "E0", "fecha": "2024-11-09",
+                                               "alineacion_local": ["Saka"]}})
+    lista = client.get("/analisis").json()
+    assert [g["analisis_id"] for g in lista] == [segundo]  # el mismo partido aparece una vez, el último
+    assert lista[0]["con_alineacion"] is True and lista[0]["porcentajes"]["local"] == 50
+    assert lista[0]["pedido"]["alineacion_local"] == ["Saka"]
+    assert client.delete(f"/analisis/{segundo}").status_code == 204
+    assert client.get("/analisis").json() == []  # se borran todas las versiones del partido
+    assert client.get(f"/analisis/{primero}").status_code == 404
+
+
 def test_competicion_inexistente(client):
     r = client.get("/equipos", params={"competicion": "XX"})
     assert r.status_code == 404

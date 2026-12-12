@@ -195,6 +195,8 @@ class ClienteFalso:
 
     pedidos: list[dict] = []
     respuesta: dict = EJEMPLO
+    guardados_lista: list[dict] = []
+    borrados: list[int] = []
 
     def salud(self):
         return {"estado": "ok", "partidos": 232336, "ultimo_partido": "2026-12-09", "equipos": 1250,
@@ -215,6 +217,15 @@ class ClienteFalso:
         ClienteFalso.pedidos.append(pedido)
         return ClienteFalso.respuesta
 
+    def guardados(self, limite=30):
+        return ClienteFalso.guardados_lista
+
+    def analisis(self, analisis_id):
+        return {**ClienteFalso.respuesta, "analisis_id": analisis_id}
+
+    def borrar_analisis(self, analisis_id):
+        ClienteFalso.borrados.append(analisis_id)
+
     def chat(self, pregunta, analisis_id=None):
         ClienteFalso.pedidos.append({"pregunta": pregunta, "analisis_id": analisis_id})
         return {"respuesta": "Arsenal ganó 3 de sus últimos 5 partidos.", "consulta": "forma",
@@ -227,6 +238,8 @@ def app(monkeypatch):
     monkeypatch.setattr(Cliente, "desde_entorno", classmethod(lambda cls: ClienteFalso()))
     ClienteFalso.pedidos = []
     ClienteFalso.respuesta = EJEMPLO
+    ClienteFalso.guardados_lista = []
+    ClienteFalso.borrados = []
     at = AppTest.from_file(str(ROOT / "frontend" / "app.py"), default_timeout=60)
     at.run()
     return at
@@ -340,3 +353,43 @@ def test_nombres_en_espanol_primero():
     assert formato.etiqueta_competicion({"nombre": "Premier League", "nombre_en": "Premier League",
                                          "pais": "Inglaterra", "pais_en": "England"}) \
         == "Premier League · Inglaterra (England)"
+
+
+# ---------------------------------------------------------------- partidos guardados
+GUARDADO = {"analisis_id": 7, "creado": "2026-12-11T22:00:00", "competicion": "E0",
+            "competicion_nombre": "Premier League", "local": {"id": 785, "nombre": "Arsenal"},
+            "visitante": {"id": 879, "nombre": "Liverpool"}, "fecha": "2026-12-20", "hora": "17:30",
+            "ya_jugado": False, "con_alineacion": False,
+            "porcentajes": {"local": 53, "empate": 25, "visitante": 22},
+            "pedido": {"competicion": "E0", "equipo_local_id": 785, "equipo_visitante_id": 879,
+                       "fecha": "2026-12-20", "hora": "17:30", "estadio": "Emirates Stadium",
+                       "cuotas": {"local": 2.1, "empate": 3.4, "visitante": 3.5}}}
+
+
+def test_abrir_un_partido_guardado_rellena_todo_y_se_puede_reanalizar(monkeypatch):
+    monkeypatch.setattr(Cliente, "desde_entorno", classmethod(lambda cls: ClienteFalso()))
+    ClienteFalso.pedidos, ClienteFalso.respuesta = [], EJEMPLO
+    ClienteFalso.guardados_lista, ClienteFalso.borrados = [GUARDADO], []
+    at = AppTest.from_file(str(ROOT / "frontend" / "app.py"), default_timeout=60)
+    at.run()
+    at.selectbox(key="guardado_sel").set_value(7).run()
+    at.button(key="abrir_guardado").click().run()
+    assert not at.exception
+    assert at.session_state["competicion"] == "E0"
+    assert at.session_state["estadio"] == "Emirates Stadium"
+    assert at.session_state["cuota_local"] == 2.1
+    assert [t.label for t in at.tabs][0] == "Resumen"  # se ve el último análisis
+    # Solo falta la alineación: se escribe y se vuelve a analizar con todo lo demás igual
+    at.text_area(key="xi_local").set_value("Saka\nRice").run()
+    next(b for b in at.button if b.label == "Analizar partido").click().run()
+    pedido = ClienteFalso.pedidos[-1]
+    assert (pedido["equipo_local_id"], pedido["equipo_visitante_id"]) == (785, 879)
+    assert pedido["fecha"] == "2026-12-20" and pedido["hora"] == "17:30"
+    assert pedido["estadio"] == "Emirates Stadium"
+    assert pedido["cuotas"] == {"local": 2.1, "empate": 3.4, "visitante": 3.5}
+    assert pedido["alineacion_local"] == ["Saka", "Rice"]
+
+
+def test_etiqueta_de_partido_guardado():
+    assert formato.etiqueta_guardado({**GUARDADO, "con_alineacion": True}) == \
+        "dom 20/12 · Arsenal – Liverpool · Premier League (con alineación)"

@@ -38,7 +38,9 @@ partidos del país. Si se actualiza la base, hay que reiniciar la API.
 | `POST /alineacion` | Empareja nombres escritos o leídos de una captura con la plantilla real |
 | `POST /alineacion/captura` | Lee los titulares de una captura (imagen en base64) y los empareja con la plantilla |
 | `POST /analizar` | El análisis completo de un partido |
+| `GET /analisis?limite=30` | Partidos guardados (el último análisis de cada partido), con el pedido original para repetirlo |
 | `GET /analisis/{id}` | Un análisis guardado |
+| `DELETE /analisis/{id}` | Borra un partido guardado (todas sus versiones) |
 | `POST /chat` | Responde una pregunta con datos de la base (`{"pregunta": "...", "analisis_id": 12}`) |
 
 `/salud` también dice si hay IA configurada (`ia.disponible` y, si no, el

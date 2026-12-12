@@ -85,7 +85,7 @@ class Cliente:
             raise ApiError(f"Falló el análisis dentro de la API: {e}") from e
         if r.status_code >= 400:
             raise ApiError(_mensaje_de_error(r), r.status_code)
-        return r.json()
+        return r.json() if r.status_code != 204 and r.content else None
 
     # ------------------------------------------------------------------ rutas
     def salud(self) -> dict:
@@ -133,6 +133,12 @@ class Cliente:
 
     def analisis(self, analisis_id: int) -> dict:
         return self._pedir("get", f"/analisis/{analisis_id}")
+
+    def guardados(self, limite: int = 30) -> list[dict]:
+        return self._pedir("get", "/analisis", params={"limite": limite})
+
+    def borrar_analisis(self, analisis_id: int) -> None:
+        self._pedir("delete", f"/analisis/{analisis_id}")
 
     def captura(self, local_id: int, visitante_id: int, imagen: bytes, tipo: str = "image/png",
                 fecha: date | None = None) -> dict:
