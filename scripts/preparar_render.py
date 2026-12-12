@@ -39,7 +39,7 @@ DATOS_URL = os.environ.get(
 )
 ARCHIVOS = {
     "modelos.pkl": "313584112d866eb35c1cdf0d5c217b7f02f54e30ffd308047139b943d76b7bc4",
-    "futbol.db.gz": "83eb25c4f95e6aa3f7668a8d95ff60fa7cc24d65c4eafffc4a433609425568ca",
+    "futbol.db.gz": "619f2f4b2f97d98f069fb3384d771a45651e916808aac5cb84e67cf51920d685",
 }
 MODELOS = ROOT / "models" / "modelos.pkl"
 BASE_SQLITE = ROOT / "data" / "futbol.db"

@@ -248,3 +248,12 @@ def test_confidence_levels_and_history():
     assert c["nivel"] == "media" and c["acierto_historico"] == 0.52
     c = confidence(np.array([0.80, 0.15, 0.05]), bands)
     assert c["nivel"] == "alta" and c["partidos_historicos"] == 50
+
+
+def test_goleadores_con_xg_vacio_de_fbref():
+    # FBref no trae xG: la columna llega con None (tipo object) desde la base
+    stats = pd.DataFrame({"player_id": [1, 2, 3], "name": ["A", "B", "C"], "position": ["FW", "MF", "DF"],
+                          "minutes": [900, 800, 900], "goals": [6, 2, 0], "xg": [None, None, None]})
+    r = scorer_probabilities(stats, 1.8, top=None)
+    assert r["exp_goals"].sum() == pytest.approx(1.8)
+    assert r.iloc[0]["name"] == "A" and 0 < r.iloc[0]["p_score"] < 1

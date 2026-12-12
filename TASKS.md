@@ -61,7 +61,7 @@ Leyenda: [x] hecho · [ ] pendiente · [!] bloqueado
 - [x] Tema oscuro, colores local/visitante revisados para daltonismo, vista de celular
 - [x] Un solo comando en la PC (`streamlit run frontend/app.py`); con `API_URL` usa una API aparte (para Render)
 - [x] 17 tests nuevos (84 en total), incluido el flujo completo con `AppTest`
-- [ ] Goleadores reales: falta descargar FBref desde la PC (la pestaña lo dice)
+- [x] Goleadores reales: FBref descargado desde la PC de Ester (12-dic-2026, 5 grandes ligas, 2025/26 y 2026/27) con scripts/descargar_jugadores.py
 
 ## 6. Alineación por captura y chatbot
 - [x] Lectura de captura (`src/lineup_ocr.py`, POST /alineacion/captura): Gemini; respaldo EasyOCR + rapidfuzz (reparto por posición, corte en "Suplentes", aviso si la captura es de otro partido) + tabla de revisión en la interfaz

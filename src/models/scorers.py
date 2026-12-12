@@ -50,8 +50,11 @@ def _position_group(pos) -> str:
 def player_goal_rates(stats: pd.DataFrame) -> pd.DataFrame:
     """stats: player_id, name, position, minutes, goals y opcionalmente xg."""
     s = stats.copy()
-    s["minutes"] = s["minutes"].fillna(0).astype(float)
-    s["goals"] = s["goals"].fillna(0).astype(float)
+    # pd.to_numeric: con datos de FBref la columna xg llega vacía (None) y pandas la deja como texto
+    s["minutes"] = pd.to_numeric(s["minutes"], errors="coerce").fillna(0).astype(float)
+    s["goals"] = pd.to_numeric(s["goals"], errors="coerce").fillna(0).astype(float)
+    if "xg" in s.columns:
+        s["xg"] = pd.to_numeric(s["xg"], errors="coerce")
     base = s["goals"]
     if "xg" in s.columns and s["xg"].notna().any():
         base = np.where(s["xg"].notna(), 0.5 * s["goals"] + 0.5 * s["xg"].fillna(0), s["goals"])
@@ -81,7 +84,7 @@ def scorer_probabilities(stats: pd.DataFrame, team_expected_goals: float,
         return s.assign(exp_goals=[], p_score=[])
     contrib = s["goals_per90"] * s["exp_minutes"] / 90
     share = contrib / contrib.sum()
-    s["exp_goals"] = share * team_expected_goals
+    s["exp_goals"] = (share * team_expected_goals).astype(float)
     s["p_score"] = 1 - np.exp(-s["exp_goals"])
     s = s.sort_values("p_score", ascending=False)
     return s.head(top) if top else s

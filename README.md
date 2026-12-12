@@ -306,9 +306,10 @@ reports/        resultados de la evaluación en CSV
 
 ## Límites
 
-- Faltan las estadísticas de jugadores (FBref bloquea las descargas desde
-  servidores en la nube). Sin ellas no hay goleadores reales ni efecto de
-  la alineación en el 1X2. Es lo que más podría mejorar el modelo.
+- Hay goles y minutos por jugador solo para las 5 grandes ligas
+  (FBref, 2025/26 y 2026/27), descargados desde una PC porque FBref
+  bloquea la nube. Con eso hay goleadores, pero la alineación todavía no
+  cambia el 1X2: los modelos se entrenaron sin datos de jugadores.
 - La Champions 2026/27 todavía no está en la fuente abierta.
 - Las ligas fuera del grupo principal de Football-Data no tienen tiros,
   córners ni faltas.
