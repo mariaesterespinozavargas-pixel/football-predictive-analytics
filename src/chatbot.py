@@ -287,6 +287,9 @@ datos del JSON. Reglas:
 - No agregues ningún número, fecha, nombre o dato que no esté en el JSON.
 - Si el JSON dice que falta información ("sin_datos"), dilo con esas palabras y no completes.
 - Escribe los decimales con coma (1,5) y las probabilidades en porcentaje si te sirve (0,53 = 53 %).
+- Si el JSON trae ganador, goles (más/menos de 1,5, 2,5 y 3,5), ambos marcan y córners, menciona cada
+  uno con su porcentaje redondeado (69 %, no 69,64 %) y di en qué mercados el modelo es poco fiable
+  según "fiabilidad". En ese caso puedes usar hasta 8 frases.
 - Si hablas de cuotas, explica el cálculo y repite la advertencia del JSON. Nunca digas que conviene
   apostar ni cuánto apostar.
 
